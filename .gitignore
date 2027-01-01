@@ -2,3 +2,4 @@ shots/
 *.rbxl.lock
 *.rbxlx.lock
 tools/luau/
+build/
