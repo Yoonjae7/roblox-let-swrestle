@@ -36,6 +36,8 @@ clinch('the last hit', { seed: 12, before: (a, b) => { b.shield = 0; b.health = 
   const walls = { osoto: [['alley', 600], ['street', 610], ['elevator', 604]], uchi: [['club', 614], ['alley', 610], ['elevator', 605]], suplex: [['club', 607], ['alley', 603], ['elevator', 605]], seoi: [['club', 606], ['elevator', 604]] }[name];
   walls.forEach(([map, seed], n) => clinch(`throw near something solid: ${name}, ${map}`, { seed, far: 1, tight: true, map, hold: wheel(name, 0.1), after: standUp(1.9), seconds: n ? 2 : 3.6 }));
 });
+const choke = (g, a, b, t) => { if (g.ground?.at === 'darce') a.aim = Math.floor(t * 20) % 2 === 0 || g.ground.act.kind === 'hold'; };
+for (const seed of [706, 700]) clinch(`front headlock, rolls ${seed === 706 ? 'a little way' : 'the other way'} beside a wall`, { seed, far: 1, tight: true, hold: wheel('suplex', 0.1), after: choke, seconds: 4.8 });
 /** b catches a's neck on the way in. */
 function neck(name, { seed = 1, tight, map, seconds = 7, before, top = () => {}, under = () => {} } = {}) {
   let t0 = -1;
@@ -50,5 +52,5 @@ neck('guillotine: postures out', { seed: 32, top: (s, c, g, t) => { if (s.at ===
 neck('guillotine: postures and is followed', { seed: 33, top: (s, c, g, t) => { if (s.at === 'guillotine' && t > 2.8 && t < 3) c.right = -1; }, under: (s, c, g, t) => { if (s.escape?.t > 0.3) c.right = s.escape.key; c.aim = t < 4; }, seconds: 6 });
 neck('guillotine: rolled over into the mount', { seed: 34, under: (s, c, g, t) => { if (!g.turned) c.tackle = t > 3; }, top: (s, c, g, t) => { if (g.turned && t > 5) c.jump = true; }, seconds: 6.5 });
 neck('guillotine: rolled over beside a wall', { seed: 35, tight: true, map: 'alley', under: (s, c, g, t) => { if (!g.turned) { c.tackle = t > 3; c.right = -1; } }, seconds: 5 });
-for (let i = 0; i < 2; i++) out.push(record({ name: `anything ${i + 1}`, map: ['club', 'alley'][i], seconds: 5, setUp: (match, f) => put(match, f, spots(random(80 + i), 1.4, true)), play: wild(90 + i, { dive: 0.15, clinch: 0.95 }) }));
+for (let i = 0; i < 1; i++) out.push(record({ name: `anything ${i + 1}`, map: ['club', 'alley'][i], seconds: 5, setUp: (match, f) => put(match, f, spots(random(80 + i), 1.4, true)), play: wild(90 + i, { dive: 0.15, clinch: 0.95 }) }));
 console.log(count(out)); save('wrestlingClinch', { names: NAMES, fights: out });

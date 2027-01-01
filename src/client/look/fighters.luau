@@ -14,6 +14,7 @@ local HAND, THIGH = table.find(read.BONES, "handR") :: number, table.find(read.B
 
 local LOOKS = { player = "player", bot = "flint" } -- who wears what
 local bodies: { [string]: any } = {}
+local lying: { any } = {} -- a gun for each fighter's, for when it is on the floor
 
 local function offsetOf(o): CFrame
 	local a, t = o.at, o.turn
@@ -41,6 +42,23 @@ local function gunFor(name: string, parent: Instance)
 	return { parts = parts, front = front, shown = true }
 end
 
+-- The same gun on its side, turning round its own middle, as the web game lays it down.
+local function lyingGun(name: string, parent: Instance)
+	local g: any = gunFor(name, parent)
+	local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, p in g.parts do
+		local half = p.part.Size / 2
+		for x = -1, 1, 2 do for y = -1, 1, 2 do for z = -1, 1, 2 do
+			local corner = p.offset * (half * Vector3.new(x, y, z))
+			low, high = low:Min(corner), high:Max(corner)
+		end end end
+	end
+	local size = high - low
+	g.laid = CFrame.new(0, size.X / 2 + 0.012 * STUDS, 0) * CFrame.Angles(-math.pi / 2 + 0.12, 0, 0) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.new(-(low + high) / 2)
+	g.lift = 0
+	return g
+end
+
 function fighters.build(world: Instance)
 	for id, look in LOOKS do
 		local folder = Instance.new("Folder")
@@ -60,6 +78,10 @@ function fighters.build(world: Instance)
 		folder.Parent = world
 		bodies[id] = body
 	end
+	local floor = Instance.new("Folder")
+	floor.Name = "Lying"
+	for i = 1, 2 do lying[i] = lyingGun("pistol", floor) end
+	floor.Parent = world
 end
 
 function fighters.reset()
@@ -79,6 +101,28 @@ local function hide(b, hidden: boolean)
 	if b.hidden == hidden then return end
 	b.hidden = hidden
 	for _, p in b.parts do p.part.LocalTransparencyModifier = if hidden then 1 else 0 end
+end
+
+local function showGun(g, show: boolean)
+	if g.shown == show then return end
+	g.shown = show
+	for _, p in g.parts do p.part.Transparency = if show then 0 else 1 end
+end
+
+-- Thrown guns, in the air and on the floor. The one you would pick up rises a little.
+local function layGuns(dt: number, m, me: string)
+	for i, g in lying do
+		local item = m.items[i]
+		local there = item ~= nil and item.kind == "gun" and item.weapon ~= nil
+		showGun(g, there)
+		if not there then continue end
+		local want = if m[me].near == item then 0.05 + math.sin(os.clock() * 4) * 0.006 else 0
+		g.lift += (want - g.lift) * (1 - math.exp(-14 * dt))
+		local tumble = item.tumble or 0
+		local up = g.lift + (if item.flying then math.abs(math.sin(tumble)) * 0.08 else 0)
+		local at = CFrame.new(item.pos.x * STUDS, (item.pos.y + up) * STUDS, item.pos.z * STUDS) * CFrame.Angles(0, item.turn or 0, 0) * CFrame.Angles(tumble, 0, 0) * g.laid
+		for _, p in g.parts do p.part.CFrame = at * p.offset end
+	end
 end
 
 function fighters.update(dt: number, m, places, me: string, close: boolean)
@@ -103,17 +147,14 @@ function fighters.update(dt: number, m, places, me: string, close: boolean)
 		end
 		fighters.holdGun(b, if id == me and close then "none" else pose.gunAt)
 	end
+	layGuns(dt, m, me)
 end
 
 -- Follows the bones by hand, since a Bone only knows its place once it has been drawn.
 function fighters.holdGun(b, at: string)
 	local g = b.gun
-	local show = at ~= "none"
-	if g.shown ~= show then
-		g.shown = show
-		for _, p in g.parts do p.part.Transparency = if show then 0 else 1 end
-	end
-	if not show then return end
+	showGun(g, at ~= "none")
+	if at == "none" then return end
 	local bones = b.parts[1].bones
 	local bone: Bone? = bones[if at == "hand" then HAND else THIGH]
 	local place = CFrame.identity

@@ -41,6 +41,7 @@ tackle('flying tackle', { seed: 19, far: 6, sprint: true, clear: true, at: 0.6, 
 tackle('flying tackle with a gun in hand', { seed: 20, far: 6.5, sprint: true, clear: true, at: 0.6, guns: ['pistol'], seconds: 2.4 });
 tackle('flying tackle into nothing', { seed: 21, far: 6, sprint: true, clear: true, at: 0.5, aside: 0.9, seconds: 3 });
 tackle('flying tackle at someone by a wall', { seed: 23, far: 5, sprint: true, clear: true, at: 0.5, tight: true, map: 'street', seconds: 2 });
+tackle('no room in front or behind', { seed: 110, far: 1.1, tight: true, top: up(1.7), seconds: 3.6 });
 const maps = ['club', 'street', 'alley', 'empty', 'elevator'], rng = random(5);
 for (let i = 0; i < 15; i++) {
   const map = maps[i % 5], small = map === 'elevator', kind = i % 4;
