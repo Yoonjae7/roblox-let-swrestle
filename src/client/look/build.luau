@@ -36,8 +36,13 @@ function build.picture(name: string): Content?
 		if models:FindFirstChild(name) then
 			local about, bytes = open(name)
 			local image = AssetService:CreateEditableImage({ Size = Vector2.new(about.width, about.height) })
-			image:WritePixelsBuffer(Vector2.zero, image.Size, bytes)
-			pictures[name] = Content.fromObject(image) -- a skin only takes this form
+			if image then
+				image:WritePixelsBuffer(Vector2.zero, image.Size, bytes)
+				pictures[name] = Content.fromObject(image) -- a skin only takes this form
+			else -- a published game gets little memory for these; Studio has no limit
+				warn("No memory left for the picture", name)
+				pictures[name] = false
+			end
 		else
 			pictures[name] = false
 		end
@@ -51,7 +56,7 @@ function build.skin(name: string): SurfaceAppearance
 	if not skins[name] then
 		local maps: any = { ColorMap = build.picture(`{name}-colour`) or build.picture(name) }
 		maps.RoughnessMap = build.picture(`{name}-rough`)
-		local skin = AssetService:CreateSurfaceAppearanceAsync(maps)
+		local skin = if next(maps) then AssetService:CreateSurfaceAppearanceAsync(maps) else Instance.new("SurfaceAppearance")
 		skin.ResampleMode = Enum.ResamplerMode.Pixelated
 		skins[name] = skin
 	end

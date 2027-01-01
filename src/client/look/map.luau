@@ -20,20 +20,23 @@ end
 
 -- A white picture: "all of it shines".
 local white: Content? = nil
-local function allOfIt(): Content
+local function allOfIt(): Content?
 	if not white then
 		local image = AssetService:CreateEditableImage({ Size = Vector2.new(4, 4) })
+		if not image then return nil end
 		image:DrawRectangle(Vector2.zero, image.Size, Color3.new(1, 1, 1), 0, Enum.ImageCombineType.Overwrite)
 		white = Content.fromObject(image)
 	end
-	return white :: Content
+	return white
 end
 
 local skins: { [string]: SurfaceAppearance } = {}
 local function skin(picture: string, clear: boolean): SurfaceAppearance
 	local id = `{picture}{clear}`
 	if not skins[id] then
-		local s = AssetService:CreateSurfaceAppearanceAsync({ ColorMap = build.picture(`yard-{picture}`), EmissiveMask = allOfIt() } :: any)
+		local colours = build.picture(`yard-{picture}`)
+		-- Out of memory: a plain dark surface instead of a shining white one.
+		local s = if colours then AssetService:CreateSurfaceAppearanceAsync({ ColorMap = colours, EmissiveMask = allOfIt() } :: any) else Instance.new("SurfaceAppearance")
 		s.ResampleMode = Enum.ResamplerMode.Pixelated
 		s.AlphaMode = if clear then Enum.AlphaMode.Transparency else Enum.AlphaMode.Overlay
 		s.EmissiveStrength = map.SHINE

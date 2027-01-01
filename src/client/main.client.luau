@@ -36,9 +36,10 @@ end
 local world = Instance.new("Folder")
 world.Name = "World"
 world.Parent = Workspace
-map.build(world)
+-- What is always close comes first, in case the memory for pictures runs out.
 fighters.build(world)
 firstPerson.build(world)
+map.build(world)
 effects.start(world)
 sound.start()
 
