@@ -265,9 +265,9 @@ return function(rules)
 			out.place = math.clamp(1 - (before + F.beatLate + 0.1) / span, 0, 1)
 		end
 		-- How dazed each of you is, 0 to 1.
-		out.daze = if near and not o.grapple then math.min(1, if t.stun > 0 then t.stun / F.stunTime else t.daze / F.dazeFrom) else 0
+		out.daze = if near and not o.grapple then math.min(1, (if t.stun > 0 then t.stun / F.stunTime else t.daze / F.dazeFrom) :: number) else 0
 		out.state = if not near then "" elseif t.floored and o.rising > 0.7 and free then "X  JUMP ON THEM" elseif t.stun > 0 then "DAZED" else ""
-		out.myDaze = if free then math.min(1, if s.stun > 0 then s.stun / F.stunTime else s.daze / F.dazeFrom) else 0
+		out.myDaze = if free then math.min(1, (if s.stun > 0 then s.stun / F.stunTime else s.daze / F.dazeFrom) :: number) else 0
 		out.stunned = free and s.stun > 0
 		return out
 	end

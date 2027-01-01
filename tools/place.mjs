@@ -1,12 +1,13 @@
 // Builds the whole game into one file Studio can open:   node tools/place.mjs   -> LetsWrestle.rbxlx
 //   src/shared -> ReplicatedStorage.Shared      src/server -> ServerScriptService.Server
 //   src/client -> StarterPlayer.StarterPlayerScripts.Client
+// --test also puts tests/studio in ServerStorage, to run there.
 // name.luau is a module, name.server.luau runs on the server, name.client.luau for each player.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), out = path.join(root, process.argv[2] ?? 'LetsWrestle.rbxlx');
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), out = path.join(root, process.argv.slice(2).find((a) => a !== '--test') ?? 'LetsWrestle.rbxlx');
 const LIMIT = 199999; // characters in one script
 let id = 0, scripts = 0;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -33,6 +34,7 @@ ${item('ReplicatedStorage', 'ReplicatedStorage', '', item('Folder', 'Shared', ''
 ${item('ServerScriptService', 'ServerScriptService', '', item('Folder', 'Server', '', src('server')))}
 ${item('StarterPlayer', 'StarterPlayer', '', item('StarterPlayerScripts', 'StarterPlayerScripts', '', item('Folder', 'Client', '', src('client'))))}
 ${item('Players', 'Players', bool('CharacterAutoLoads', false))}
+${process.argv.includes('--test') ? item('ServerStorage', 'ServerStorage', '', tree(path.join(root, 'tests/studio'))) : ''}
 ${item('Lighting', 'Lighting', `<token name="LightingStyle">0</token>${float('Brightness', 0)}${float('ClockTime', 0)}<Color3 name="Ambient"><R>0</R><G>0</G><B>0</B></Color3><Color3 name="OutdoorAmbient"><R>0</R><G>0</G><B>0</B></Color3>`)}
 </roblox>
 `);

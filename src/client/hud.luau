@@ -551,7 +551,7 @@ local function updateCall(dt: number, r)
 	put(ui.callScale, "Scale", 1 + 0.15 * math.max(0, 4 - math.floor(clock.land / 0.035)))
 end
 
-local function updateGun(p)
+local function updateGun(p, over: boolean)
 	local w, fists = p.weapon, p.holstered or not p.weapon
 	show(ui.gun, not p.grapple)
 	show(ui.fists, fists)
@@ -583,7 +583,7 @@ local function updateGun(p)
 	ui.near = near
 
 	-- The crosshair opens with speed and with every shot.
-	show(ui.cross, not fists and not p.grapple and not p.down and not p.sprinting and p.aim < 0.4 and w.inspecting == 0)
+	show(ui.cross, not over and not fists and not p.grapple and not p.down and not p.sprinting and p.aim < 0.4 and w.inspecting == 0)
 	local speed = math.sqrt(p.vel.x * p.vel.x + p.vel.z * p.vel.z)
 	local gap = u(5 + speed * 1.4 + math.max(0, 0.12 - (if w then w.sinceShot else 9)) * 50)
 	if ui.gap ~= gap then
@@ -597,7 +597,7 @@ local function updateGun(p)
 end
 
 local HIT = { shieldHit = 0x63dcff, shieldBreak = 0x63dcff, healthHit = 0xff8a5c }
-local function updateMarks(dt: number, m, p)
+local function updateMarks(dt: number, m, p, wheel: boolean)
 	clock.hit -= dt
 	clock.from -= dt
 	clock.note -= dt
@@ -621,7 +621,9 @@ local function updateMarks(dt: number, m, p)
 		place(ui.from, W // 2 + math.floor(math.sin(a) * u(128) + 0.5), H // 2 - math.floor(math.cos(a) * u(128) + 0.5))
 		put(ui.from, "ImageTransparency", 1 - math.ceil(math.min(1, clock.from * 2.5) * 4) / 4)
 	end
-	if clock.note > 0 then move(ui.note, W // 2, math.floor(H * (if p.grapple then 0.33 else 0.72))) end -- above the fighters: the hints are below
+	if clock.note > 0 then -- tied up: above the fighters, since the hints are below. Higher still over the wheel
+		move(ui.note, W // 2, math.floor(H * (if wheel then 0.14 elseif p.grapple then 0.33 else 0.72)))
+	end
 	write(ui.note, if clock.note > 0 then noteText else "")
 end
 
@@ -845,8 +847,8 @@ function hud.update(dt: number, m, side_: string, wheel)
 	tint(ui.clock, if playing and r.left <= 10 and r.phase == "fight" then RED else TAPE)
 	write(ui.round, if playing then `Round {r.round}` else "Practice")
 	updateCall(dt, r)
-	updateGun(p)
-	updateMarks(dt, m, p)
+	updateGun(p, r.phase == "done")
+	updateMarks(dt, m, p, wheel ~= nil and wheel.on == true)
 	updateBoxing(dt, p, o)
 	updateGround(m, p)
 	updateWheel(p, wheel)

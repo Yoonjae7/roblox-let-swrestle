@@ -7,7 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local REAL = require(Shared.units).STUDS
 -- Roblox's camera sees nothing nearer than half a stud, and the wrists are nearer. Twice as big and
 -- twice as far away looks the same, and lets them in.
-local SIZE = 2
+local SIZE = 4
 local STUDS = REAL * SIZE
 local live = require(Shared.firstPerson.live)
 local read = require(Shared.firstPerson.read)
@@ -19,7 +19,7 @@ local firstPerson = {}
 local ABOUT = data.about
 local GUN, FAR = "pistol", CFrame.new(0, -400, 0) -- where hidden things wait
 local LENS = math.tan(math.rad(ABOUT.fov) / 2) -- the web game draws this view through a narrower lens
-local DEPTH = 0.42 -- at this depth it looks exactly the same here; nearer and further almost
+local DEPTH = 0.25 -- at this depth it looks exactly the same here; nearer and further almost
 
 local state, out = live.new(data), read.new()
 local folder: Folder
