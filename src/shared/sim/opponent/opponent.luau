@@ -4,7 +4,7 @@
 --   moving    footwork      paths  finding the way           aiming  the mouse hand
 -- How good it is and what it likes to do: the web game's src/config/opponent.js.
 -- A mind belongs to one fighter for one round. ../computer keeps them.
--- Not here: the pistol hidden in a fist fight, and trash talk.
+--   scramble  the pistol that turns up in a fist fight
 local Config = require("../../Config")
 local gunSpec = require("../combat/gunSpec")
 local measure = require("../fighter/measure")
@@ -13,6 +13,7 @@ local ground = require("./ground")
 local hands = require("./hands")
 local moving = require("./moving")
 local paths = require("./paths")
+local scramble = require("./scramble")
 local senses = require("./senses")
 local shooting = require("./shooting")
 
@@ -104,6 +105,7 @@ end
 
 -- What to do next. Several times a second, but it sticks with a plan for a while.
 local function decide(mind, me, match)
+	if scramble(mind, me, match) then return end
 	local s, skill, rng, w = mind.senses, mind.skill, mind.rng, me.weapon
 	local now, at = s.now, guess(mind)
 	local far = if at then flat(at, me.pos) else 99

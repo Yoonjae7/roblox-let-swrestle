@@ -1,10 +1,35 @@
--- Things lying around that a fighter can pick up with E. For now that is a gun someone threw;
--- the table with every gun and the boxes of bullets come with the other guns.
+-- Things lying around that a fighter can pick up with E: the guns and boxes of bullets on the
+-- table, and guns someone threw.
 local Config = require("../../Config")
 local measure = require("../fighter/measure")
 local thrownGun = require("../grapple/thrownGun")
+local weaponState = require("../combat/weaponState")
+local arena = require("./arena")
+
+local BOX_SPACE = 0.44 -- the boxes stand side by side at the left end, the guns share the rest
+local AMMO = { "light", "heavy", "sniper" } -- in the order they stand
 
 local items = {}
+
+-- One of every gun you aren't already carrying, plus a box of each kind of bullets. Nothing without a table.
+function items.create(carried: { string })
+	local top, list = nil, {}
+	for _, b in arena.current.boxes do if b.kind == "table" then top = b break end end
+	if not top then return list end
+	local y, z = top.max.y, (top.min.z + top.max.z) / 2
+	local left = top.min.x + 0.12 + BOX_SPACE * #AMMO
+	local width = top.max.x - 0.1 - left
+	for i, id in Config.table do
+		table.insert(list, {
+			kind = "gun", pos = { x = left + width * ((i - 0.5) / #Config.table), y = y, z = z },
+			weapon = if table.find(carried, id) then nil else weaponState(id),
+		})
+	end
+	for i, kind in AMMO do
+		table.insert(list, { kind = "ammo", type = kind, pos = { x = top.min.x + 0.12 + BOX_SPACE * (i - 0.5), y = y, z = z + 0.1 }, wait = 0 })
+	end
+	return list
+end
 
 local function there(item): boolean
 	return if item.kind == "gun" then item.weapon ~= nil and not item.flying else (item.wait or 0) <= 0

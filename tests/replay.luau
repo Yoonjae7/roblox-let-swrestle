@@ -27,7 +27,7 @@ end
 -- options.skip: kinds of events to leave out, as a set. Returns the match at the end.
 return function(run: any, options: any?): any
 	arena.useMap(run.map)
-	local m = match.create(run.seed, run.loadout, { mode = run.mode })
+	local m = match.create(run.seed, run.loadout, { mode = run.mode, bare = true })
 	for path, v in run.setup do
 		local names = string.split(path, ".")
 		local last = table.remove(names) :: string

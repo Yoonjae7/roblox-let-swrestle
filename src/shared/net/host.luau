@@ -1,6 +1,7 @@
 -- The server's side of one match: takes commands, steps the rules, and says what changed.
 local state = require("./state")
 local queue = require("./queue")
+local arena = require("../sim/world/arena")
 local match = require("../sim/match")
 
 local host = {}
@@ -21,12 +22,20 @@ local function flat(e)
 end
 host.__index = host
 
+-- options: as in match.create, and map = the one it is fought on (several fights at once may be on different ones).
 -- think: for a side without a player, a function (fighter, match) that gives its command, or nil.
 function host.new(seed: number, loadout: { string }, options)
+	local map = options and options.map
+	if map then arena.useMap(map) end
 	local m = match.create(seed, loadout, options)
 	m.seed = seed
 	state.attach(m)
-	return setmetatable({ match = m, queues = {}, think = {}, lag = {}, sent = nil, news = {} }, host)
+	local self = setmetatable({ match = m, map = map, queues = {}, think = {}, wakes = {}, lag = {}, sent = nil, news = {} }, host)
+	m.wake = function(f) -- while they talk: the computer gets ready
+		local wake = self.wakes[f.id]
+		if wake then wake(f, m) end
+	end
+	return self
 end
 
 function host:join(side: string)
@@ -38,6 +47,7 @@ function host:leave(side: string)
 end
 
 function host:step()
+	if self.map then arena.useMap(self.map) end
 	local m, wishes = self.match, {}
 	for _, f in m.fighters do
 		local line, think = self.queues[f.id], self.think[f.id]

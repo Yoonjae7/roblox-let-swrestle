@@ -99,7 +99,7 @@ end
 local function replay(run)
 	wrestling(true)
 	arena.useMap(run.map)
-	local m = match.create(run.seed, run.loadout, { mode = "match" })
+	local m = match.create(run.seed, run.loadout, { mode = "match", bare = true })
 	m.rounds.phase = "fight"
 	for path, v in run.setup do
 		local names = string.split(path, ".")

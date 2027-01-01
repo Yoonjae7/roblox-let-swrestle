@@ -10,34 +10,39 @@ local projectiles = require("./combat/projectiles")
 local damage = require("./combat/damage")
 local rounds = require("./rounds")
 local closeCombat = require("./closeCombat")
+local items = require("./world/items")
+local hiddenGun = require("./world/hiddenGun")
+local talk = require("./talk")
 
 local STEP = 1 / 120 -- small steps keep input lag low
 local STAYS_WITHIN = 7 -- knocked further from its spot than this, a fighter gets up back there
 
 local match = { STEP = STEP }
 
--- Both back where they started: full shield, health and bullets.
+-- Both back where they started: full shield, health and bullets, the table laid again.
 local function restartRound(m)
 	for _, f in m.fighters do -- the tables stay the same ones, so others may keep them
 		local fresh = fighter.createFighter(f.id, arena.current.spawns[f.id], m.loadout)
 		table.clear(f)
 		for k, v in fresh do f[k] = v end
 	end
-	m.bullets, m.grapples, m.items = {}, {}, {}
+	m.bullets, m.grapples, m.items = {}, {}, if m.bare then {} else items.create(m.loadout)
+	hiddenGun.hide(m)
 end
 
 -- Begin again from nothing, on the map in use now. The match and its fighters stay the same tables.
 function match.start(m, seed: number?, loadout: { string }?, options)
 	m.loadout = loadout or Config.loadout
 	m.time, m.rng = 0, random(seed or 1)
-	m.rounds = rounds.createRounds(options)
+	m.rounds, m.talk = rounds.createRounds(options), nil
+	m.bare = options and options.bare or nil
 	table.clear(m.events)
 	restartRound(m)
 	if m.rounds.mode == "match" then m.emit({ type = "roundStart", round = 1 }) end
 	return m
 end
 
--- options: { mode = "match" or "practice", scene = "yard" }. In practice there are no rounds:
+-- options: { mode = "match" or "practice", scene = "yard", bare = true for an empty table }, and see rounds. In practice there are no rounds:
 -- whoever goes down gets up again.
 -- Events pile up in m.events: read them after each step, then table.clear them.
 function match.create(seed: number?, loadout: { string }?, options)
@@ -54,7 +59,11 @@ function match.create(seed: number?, loadout: { string }?, options)
 end
 
 -- Only looking around: before the bell, after the last hit, or when no command came.
-local function stand(f, cmd)
+local function stand(m, f, cmd)
+	if m.rounds.phase == "talk" and m.talk then
+		local acted = talk.command(f, m, cmd or fighter.emptyCommand())
+		if acted then return acted end
+	end
 	local still = fighter.emptyCommand()
 	still.yaw = if cmd then cmd.yaw else f.yaw
 	still.pitch = if cmd then cmd.pitch else f.pitch
@@ -104,15 +113,18 @@ end
 function match.step(m, commands)
 	m.time += STEP
 	local wishes, wait = {}, rounds.waiting(m.rounds)
+	local talker = nil -- what the player pressed, for the trash talk
 	for _, f in m.fighters do
 		local raw = commands[f.id]
-		local wish = if wait or not raw then stand(f, raw) else table.clone(raw)
+		if f == m.player then talker = raw end
+		local wish = if wait or not raw then stand(m, f, raw) else table.clone(raw)
 		wish.defend = wish.defend or (wish.block and not f.blockHeld) or false -- the moment F goes down counts for more than holding it
 		f.blockHeld = wish.block
 		wishes[f.id] = wish
 		stepOne(m, f, wish)
 	end
 	closeCombat.stepGrapples(m, STEP)
+	hiddenGun.step(m)
 	closeCombat.stepItems(m, wishes, STEP)
 	projectiles.stepBullets(m, STEP)
 	if m.rounds.mode == "match" then
@@ -120,7 +132,7 @@ function match.step(m, commands)
 		for _, f in m.fighters do
 			if f.down then f.downTime = math.min(f.downTime, Config.bot.respawnDelay - closeCombat.GET_UP_TIME - 0.02) end
 		end
-		rounds.stepRounds(m, STEP, function() restartRound(m) end)
+		rounds.stepRounds(m, STEP, function() restartRound(m) end, talker or fighter.emptyCommand())
 		return
 	end
 	for _, f in m.fighters do getUp(m, f) end

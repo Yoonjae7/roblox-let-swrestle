@@ -21,7 +21,7 @@ end
 
 local function fight(seconds: number, delay: number, jitter: number, seed: number, seen)
 	local r = random(seed)
-	local h = host.new(seed, { "pistol" }, { mode = "match" })
+	local h = host.new(seed, { "pistol" }, { mode = "match", bare = true })
 	local sides, toServer = {}, {}
 	for _, side in SIDES do
 		h:join(side)

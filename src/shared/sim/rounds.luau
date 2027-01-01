@@ -1,8 +1,9 @@
 -- Best of five: countdown, fight, who won it, and a clean start for the next one.
 -- Everything lives on match.rounds. In practice it only says so and does nothing.
---   phase: "intro" (nobody can move), "fight", "over" (it's decided, bodies still fall), "done"
+--   phase: "talk" (scenes with trash talk, once, before round 1: ./talk), "intro" (nobody can move), "fight", "over" (it's decided, bodies still fall), "done"
 local Config = require("../Config")
 local maps = require("./world/maps")
+local talk = require("./talk")
 
 local HITS = { shieldHit = true, shieldBreak = true, healthHit = true }
 
@@ -12,12 +13,15 @@ local function count()
 	return { hits = 0, takedowns = 0, finishes = 0, damage = 0 }
 end
 
+-- options: { mode, scene, level = "easy", "normal" or "hard", talk = false for no trash talk (two real players) }.
 -- Not there until they are known: winner, how, why, champion, down, point.
 function rounds.createRounds(options)
 	local M, mode = Config.match, options and options.mode or "match"
+	local scene = options and options.scene or "yard"
+	local talks = (M.scenes :: any)[scene].talk and not (options and options.talk == false)
 	return {
-		mode = mode, scene = options and options.scene or "yard", best = M.best, wins = { player = 0, bot = 0 },
-		phase = if mode == "match" then "intro" else "fight", t = 0,
+		mode = mode, scene = scene, level = options and options.level, best = M.best, wins = { player = 0, bot = 0 },
+		phase = if mode ~= "match" then "fight" elseif talks then "talk" else "intro", t = 0,
 		round = 1, left = M.roundTime, -- seconds left on the clock
 		winner = nil, how = nil, why = nil, -- of the round just finished: "player", "bot" or "draw"; "down", "time", "both"; and what did it
 		history = {}, -- every finished round: { winner, how, why, time }
@@ -85,12 +89,20 @@ local function finish(match, winner: string, how: string)
 	if r.champion then match.emit({ type = "matchOver", winner = winner }) end
 end
 
--- Moves the round along. restart: puts both back at the start, fresh.
-function rounds.stepRounds(match, dt: number, restart: () -> ())
+-- Moves the round along. restart: puts both back at the start, fresh. command: the one of the fighter called "player".
+function rounds.stepRounds(match, dt: number, restart: () -> (), command: any)
 	local r = match.rounds
 	if r.mode ~= "match" then return end
 	r.t += dt
-	if r.phase == "intro" then
+	if r.phase == "talk" then
+		if not match.talk then talk.start(match) end
+		if talk.step(match, command, dt) then
+			local swung = match.talk.swing ~= nil -- no count then
+			go(r, if swung then "fight" else "intro")
+			match.emit({ type = "talkOver" })
+			if swung then match.emit({ type = "roundFight", round = 1 }) end
+		end
+	elseif r.phase == "intro" then
 		if r.t >= rounds.introTime(r) then
 			go(r, "fight")
 			match.emit({ type = "roundFight", round = r.round })

@@ -12,7 +12,7 @@ if (!luau) throw new Error('luau.exe is missing, see the top of this file');
 const files = fs.readdirSync(path.join(root, 'tests')).filter((f) => f.endsWith('.test.luau') && (!only.length || only.some((o) => f.startsWith(o))));
 const run = (file) => new Promise((done) => execFile(luau, [`tests/${file}`], { cwd: root, maxBuffer: 1 << 26 }, (error, out, err) => done({ file, ok: !error, text: out + err })));
 const results = [], todo = files.map((f, i) => [f, i]);
-await Promise.all([1, 2, 3, 4].map(async () => { for (let next; (next = todo.shift());) results[next[1]] = await run(next[0]); }));
+await Promise.all(Array.from({ length: 8 }).map(async () => { for (let next; (next = todo.shift());) results[next[1]] = await run(next[0]); }));
 for (const { file, text } of results) console.log(`\n${file}\n${text.trimEnd()}`);
 const bad = results.filter((r) => !r.ok);
 if (bad.length) { console.log(`\n${bad.length} test file(s) failed: ${bad.map((r) => r.file).join(', ')}`); process.exit(1); }

@@ -17,7 +17,7 @@ local SIDES = { "player", "bot" }
 local memories = setmetatable({}, { __mode = "k" }) :: any
 local ears = setmetatable({}, { __mode = "k" }) :: any -- every m.emit made here
 
-local computer = { NAME = "Flint" }
+local computer = {}
 
 -- It hears what happens in the match, like a player would: through m.emit, as nothing is left of the
 -- events by the time it is asked for a command.
@@ -48,8 +48,24 @@ local function remember(m)
 end
 
 -- seed: for its random numbers. Without one they follow from the match's own seed.
+-- Second result: wakes it up while the two still talk, so that it doesn't start with a blink.
 function computer.forLevel(level: string, seed: number?)
 	local name = if Config.opponents[level] then level else "normal"
+	local function mindOf(f, m, memory)
+		local mind = memory.minds[f.id]
+		if not mind or mind.level ~= name then
+			memory.count += 1
+			local own = (seed or m.seed or 1) * 7919 + memory.count * 104729 + (if f.id == "bot" then 1 else 2)
+			mind = opponent.createMind(f, m, name, random(own % 4294967296))
+			memory.minds[f.id] = mind
+		end
+		return mind
+	end
+	local function wake(f, m)
+		local mind = mindOf(f, m, remember(m))
+		opponent.command(mind, f, m)
+		mind.aim.yaw, mind.aim.pitch = f.yaw, f.pitch
+	end
 	return function(f, m)
 		local memory = remember(m)
 		if waiting(m.rounds) then -- before the bell and after the last hit: look straight ahead
@@ -58,17 +74,10 @@ function computer.forLevel(level: string, seed: number?)
 			cmd.yaw, cmd.pitch = f.yaw, f.pitch * 0.96
 			return cmd
 		end
-		local mind = memory.minds[f.id]
-		if not mind or mind.level ~= name then
-			memory.count += 1
-			local own = (seed or m.seed or 1) * 7919 + memory.count * 104729 + (if f.id == "bot" then 1 else 2)
-			mind = opponent.createMind(f, m, name, random(own % 4294967296))
-			memory.minds[f.id] = mind
-		end
-		return opponent.command(mind, f, m)
-	end
+		return opponent.command(mindOf(f, m, memory), f, m)
+	end, wake
 end
 
-computer.command = computer.forLevel("normal")
+computer.command = (computer.forLevel("normal"))
 
 return computer
