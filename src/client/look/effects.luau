@@ -33,7 +33,7 @@ local LIT = 0.72 -- dust, blood and chips don't shine: how much darker than thei
 local HOLE = 0.6 -- the same for bullet holes
 local LIGHT = 5 -- how bright the blast lights up the place
 
-local BITS, FLASHES, DUSTS, RINGS, TRACERS, BLASTS, HOLES = 96, 14, 18, 2, 10, 2, 32 -- 146 that move, and the holes, which don't
+local BITS, FLASHES, DUSTS, RINGS, TRACERS, BLASTS, HOLES = 96, 14, 18, 2, 16, 4, 48 -- 154 that move; enough for two fast guns at once, and the holes, which don't
 local PIXEL = 1 / 32 -- one pixel of the world, in metres
 local P = PIXEL / 2 -- pieces are measured in half their width
 local THIN = 0.05 -- studs: the thinnest a part should be
@@ -280,6 +280,7 @@ local nextOf: { [any]: number } = {}
 local light: any, lightAt: any = nil, nil
 local moved, places = {}, {} -- parts to move this frame, and where to
 local view = CFrame.identity
+local map: any = nil -- where the marks were made
 
 local function part(parent: Instance, name: string): any
 	local p = Instance.new("Part") :: any
@@ -729,6 +730,10 @@ end
 -- Every frame. cameraCFrame: in studs, where the camera is now.
 function effects.update(dt: number, cameraCFrame: CFrame)
 	view = cameraCFrame
+	if map ~= arena.current then -- the old holes would hang in the air
+		if map then effects.clear() end
+		map = arena.current
+	end
 	table.clear(moved)
 	table.clear(places)
 	updateBits(dt)

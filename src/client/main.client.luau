@@ -316,6 +316,7 @@ local function frame(dt: number)
 	safely("hands", firstPerson.update, dt, p, view, input.dx, input.dy, phase, m.time, third)
 	safely("items", items.update, dt, m, me, view)
 	safely("map", map.update, dt, m)
+	if real then camera.shake = math.max(camera.shake, map.shake) end -- the lift
 	safely("effects", effects.update, dt, view)
 	input.dx, input.dy = 0, 0
 	if not real then return end

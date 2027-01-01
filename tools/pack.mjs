@@ -1,6 +1,7 @@
 // Turns models (.glb) and their pictures into scripts, so the game can build them itself and
-// nothing has to be uploaded:   node tools/pack.mjs
-//   assets/fighters, assets/guns, assets/map  ->  src/shared/models/<name>.luau  (read by src/client/look/build.luau)
+// nothing has to be uploaded:   node tools/pack.mjs [fighters] [guns] [items] [firstPerson] [maps]
+// Without a name it makes everything new, with names only those.
+//   assets/fighters, assets/guns, assets/firstPerson, assets/map, assets/maps/<map>  ->  src/shared/models/<name>.luau  (read by src/client/look/build.luau)
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -8,7 +9,11 @@ import { fileURLToPath } from 'node:url';
 import { luau } from './luau.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), out = path.join(root, 'src/shared/models'), CHARS = 180000, BIGGEST = 1024;
-fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
+const only = process.argv.slice(2), wants = (what) => !only.length || only.includes(what), at = (...p) => path.join(root, 'assets', ...p), names = (dir, end) => (fs.existsSync(at(dir)) ? fs.readdirSync(at(dir)).filter((f) => f.endsWith(end)).map((f) => f.slice(0, -end.length)) : []);
+const MAPS = fs.existsSync(at('maps')) ? fs.readdirSync(at('maps')) : [];
+for (const o of only) if (!['fighters', 'guns', 'items', 'firstPerson', 'maps'].includes(o)) throw new Error(`Nothing called ${o}`);
+if (!only.length) fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
+if (only.includes('maps')) for (const f of fs.readdirSync(out)) if (['map', 'yard', ...MAPS].some((m) => f.startsWith(`${m}-`))) fs.rmSync(path.join(out, f)); // the old pieces of the maps
 const squeeze = (b) => zlib.zstdCompressSync(b, { params: { [zlib.constants.ZSTD_c_compressionLevel]: 19 } }).toString('base64');
 let total = 0;
 /** A script holds 200,000 characters, so long data goes on in <name>_2, <name>_3 ... */
@@ -35,8 +40,10 @@ export function unpng(file) {
   for (let i = 0; i < w * h; i++) for (let k = 0; k < 4; k++) rgba[i * 4 + k] = size === 1 ? (k < 3 ? px[i] : 255) : k < size ? px[i * size + k] : 255;
   return { width: w, height: h, rgba };
 }
-function picture(name, file, box) {
+function picture(name, file, box, { dark = false } = {}) {
   let { width, height, rgba } = unpng(fs.readFileSync(file));
+  // The maps shine with their own colours. What is see-through must not: black doesn't, so no second picture is needed to say so.
+  if (dark) for (let i = 0; i < rgba.length; i += 4) { const a = rgba[i + 3] / 255; if (a < 1) for (let k = 0; k < 3; k++) { const c = rgba[i + k] / 255, light = (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4) * a; rgba[i + k] = Math.round(screen(light) * 255); } }
   if (box) { // only the patches this model uses, each with its edge pixels repeated around it
     const cut = Buffer.alloc(box.w * box.h * 4);
     for (const r of box.patches) for (let y = -PAD; y < r.h + PAD; y++) for (let x = -PAD; x < r.w + PAD; x++) { const sx = r.x + Math.max(0, Math.min(r.w - 1, x)), sy = r.y + Math.max(0, Math.min(r.h - 1, y)); rgba.copy(cut, ((r.toY + y) * box.w + r.toX + x) * 4, (sy * width + sx) * 4, (sy * width + sx) * 4 + 4); }
@@ -126,10 +133,13 @@ function model(name, file, { cutPicture } = {}) {
   return { text: `${name}: ${triangles} triangles, ${save(name, { nodes, bones: bones.length ? bones : undefined, order }, Buffer.concat(parts))}`, box };
 }
 
-const at = (...p) => path.join(root, 'assets', ...p), names = (dir, end) => (fs.existsSync(at(dir)) ? fs.readdirSync(at(dir)).filter((f) => f.endsWith(end)).map((f) => f.slice(0, -end.length)) : []);
-for (const f of names('fighters', '.glb')) console.log(model(f, at('fighters', `${f}.glb`)).text, '| picture', picture(`${f}-colour`, at('fighters', `${f}-colour.png`)), picture(`${f}-rough`, at('fighters', `${f}-rough.png`)));
-for (const g of names('guns', '.glb')) { const { text, box } = model(g, at('guns', `${g}.glb`), { cutPicture: at('guns/guns-colour.png') }); console.log(text, `| picture ${box.w}x${box.h}`, picture(`${g}-colour`, at('guns/guns-colour.png'), box), picture(`${g}-rough`, at('guns/guns-rough.png'), box)); }
-for (const m of names('firstPerson', '.glb')) { const { text, box } = model(m, at('firstPerson', `${m}.glb`), { cutPicture: at('firstPerson/hands-colour.png') }); console.log(text, `| picture ${box.w}x${box.h}`, picture(`${m}-colour`, at('firstPerson/hands-colour.png'), box), picture(`${m}-rough`, at('firstPerson/hands-rough.png'), box)); }
-for (const m of names('map', '.glb').filter((m) => m !== 'map')) console.log(model(`map-${m}`, at('map', `${m}.glb`)).text);
-for (const p of names('map', '.png')) console.log(`yard-${p}: picture`, picture(`yard-${p}`, at('map', `${p}.png`)));
+if (wants('fighters')) for (const f of names('fighters', '.glb')) console.log(model(f, at('fighters', `${f}.glb`)).text, '| picture', picture(`${f}-colour`, at('fighters', `${f}-colour.png`)), picture(`${f}-rough`, at('fighters', `${f}-rough.png`)));
+if (wants('guns')) for (const g of names('guns', '.glb')) { const { text, box } = model(g, at('guns', `${g}.glb`), { cutPicture: at('guns/guns-colour.png') }); console.log(text, `| picture ${box.w}x${box.h}`, picture(`${g}-colour`, at('guns/guns-colour.png'), box), picture(`${g}-rough`, at('guns/guns-rough.png'), box)); }
+if (wants('items')) for (const g of names('items', '.glb')) { const { text, box } = model(g, at('items', `${g}.glb`), { cutPicture: at('items/items-colour.png') }); console.log(text, `| picture ${box.w}x${box.h}`, picture(`${g}-colour`, at('items/items-colour.png'), box), picture(`${g}-rough`, at('items/items-rough.png'), box)); }
+if (wants('firstPerson')) for (const m of names('firstPerson', '.glb')) { const { text, box } = model(m, at('firstPerson', `${m}.glb`), { cutPicture: at('firstPerson/hands-colour.png') }); console.log(text, `| picture ${box.w}x${box.h}`, picture(`${m}-colour`, at('firstPerson/hands-colour.png'), box), picture(`${m}-rough`, at('firstPerson/hands-rough.png'), box)); }
+// The yard is the oldest: its meshes are map-<piece>, its pictures yard-<picture>. The others: map-<map>-<piece>, <map>-<picture>.
+if (wants('maps')) for (const [dir, mesh, paper] of [['map', 'map', 'yard'], ...MAPS.map((m) => [`maps/${m}`, `map-${m}`, m])]) {
+  for (const m of names(dir, '.glb').filter((m) => m !== 'map')) console.log(model(`${mesh}-${m}`, at(dir, `${m}.glb`)).text);
+  for (const p of names(dir, '.png').filter((p) => !p.endsWith('-rough'))) console.log(`${paper}-${p}: picture`, picture(`${paper}-${p}`, at(dir, `${p}.png`), null, { dark: true }));
+}
 console.log(`${Math.round(total / 1024)} KB in all`);

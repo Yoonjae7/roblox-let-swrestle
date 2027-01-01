@@ -2,6 +2,7 @@
 -- Builds models from src/shared/models: a tree of parts, with bones and sharp-pixel pictures.
 -- Nothing is uploaded, the numbers in the scripts become meshes when the game starts.
 local AssetService = game:GetService("AssetService")
+local CollectionService = game:GetService("CollectionService")
 local EncodingService = game:GetService("EncodingService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -30,65 +31,121 @@ local function finished(object: any): Content
 	return content
 end
 
-local pictures: { [string]: Content | false } = {}
-function build.picture(name: string): Content?
-	if pictures[name] == nil then
-		if models:FindFirstChild(name) then
-			local about, bytes = open(name)
-			local image = AssetService:CreateEditableImage({ Size = Vector2.new(about.width, about.height) })
-			if image then
-				image:WritePixelsBuffer(Vector2.zero, image.Size, bytes)
-				pictures[name] = Content.fromObject(image) -- a skin only takes this form
-			else -- a published game gets little memory for these; Studio has no limit
-				warn("No memory left for the picture", name)
-				pictures[name] = false
+-- ---- Pictures. A published game gives the player's side little memory for them (Studio gives all it wants):
+-- tools/memory.mjs counts it. When it runs out, a picture is made half as wide and high, and half again,
+-- so a surface gets coarse but never plain grey.
+build.used = 0 -- bytes in pictures now
+build.LIMIT = nil :: number? -- pretend that there is only so much, to see in Studio what happens then
+-- Hands pictures over in the form that takes no such memory. Roblox's documents allow it, but it may blur the
+-- pixels and nobody has seen it in a published game: try it before switching it on.
+build.SOLID = false
+
+type Picture = { content: Content, image: EditableImage?, bytes: number }
+
+-- Every k-th pixel of a picture.
+local function fewer(pixels: buffer, w: number, h: number, k: number): (buffer, number, number)
+	if k == 1 then return pixels, w, h end
+	local W, H = math.max(1, w // k), math.max(1, h // k)
+	local to = buffer.create(W * H * 4)
+	for y = 0, H - 1 do
+		local row = math.min(h - 1, (y * h + h // 2) // H) * w
+		for x = 0, W - 1 do buffer.writeu32(to, (y * W + x) * 4, buffer.readu32(pixels, (row + math.min(w - 1, (x * w + w // 2) // W)) * 4)) end
+	end
+	return to, W, H
+end
+
+local function make(name: string, pixels: buffer, w: number, h: number, smaller: number?): Picture | false
+	for _, k in { 1, 2, 4, 8 } do
+		local p, W, H = fewer(pixels, w, h, k * (smaller or 1))
+		local bytes = W * H * 4
+		local image = if build.LIMIT and build.used + bytes > build.LIMIT then nil else AssetService:CreateEditableImage({ Size = Vector2.new(W, H) })
+		if image then
+			if k > 1 then warn(`Little memory left: the picture {name} is {k} times as coarse`) end
+			image:WritePixelsBuffer(Vector2.zero, image.Size, p)
+			if build.SOLID then
+				local content = finished(image)
+				if content.SourceType == Enum.ContentSourceType.Opaque then return { content = content, bytes = 0 } end
 			end
-		else
-			pictures[name] = false
+			build.used += bytes
+			return { content = Content.fromObject(image), image = image, bytes = bytes }
 		end
 	end
-	return pictures[name] or nil
+	warn("No memory left for the picture", name)
+	return false
+end
+
+local function drop(list: { [string]: Picture | false }, name: string)
+	local p = list[name]
+	if p then
+		build.used -= p.bytes
+		if p.image then p.image:Destroy() end
+	end
+	list[name] = nil
+end
+
+local pictures: { [string]: Picture | false } = {}
+-- smaller: 2 makes it half as wide and high, for what nobody looks at closely.
+function build.picture(name: string, smaller: number?): Content?
+	if pictures[name] == nil then
+		pictures[name] = false
+		if models:FindFirstChild(name) then
+			local about, bytes = open(name)
+			pictures[name] = make(name, bytes, about.width, about.height, smaller)
+		end
+	end
+	local p = pictures[name]
+	return if p then p.content else nil
 end
 
 -- Which pixels shine by themselves: all of them, or with a name only those of that picture you can't see through.
-local masks: { [string]: Content | false } = {}
+local masks: { [string]: Picture | false } = {}
 function build.shining(name: string?): Content?
 	local key = name or ""
 	if masks[key] == nil then
-		masks[key] = false
-		local size, pixels = Vector2.new(4, 4), nil
+		local w, h, pixels = 4, 4, nil
 		if name then
 			local about, bytes = open(name)
-			size, pixels = Vector2.new(about.width, about.height), bytes
+			w, h, pixels = about.width, about.height, bytes
 		end
-		local count = size.X * size.Y
-		local white = buffer.create(count * 4)
-		for i = 0, count - 1 do
+		local white = buffer.create(w * h * 4)
+		for i = 0, w * h - 1 do
 			local a = if pixels then buffer.readu8(pixels, i * 4 + 3) else 255
 			buffer.writeu32(white, i * 4, 0xff000000 + a * 0x10101)
 		end
-		local image = AssetService:CreateEditableImage({ Size = size })
-		if image then
-			image:WritePixelsBuffer(Vector2.zero, size, white)
-			masks[key] = Content.fromObject(image)
-		end
+		masks[key] = make(`{key} (shining)`, white, w, h)
 	end
-	return masks[key] or nil
+	local p = masks[key]
+	return if p then p.content else nil
 end
 
 -- The light that comes from everywhere. The map has it painted on, so only fighters, hands and guns get it.
+-- Each map has its own: build.fill changes it for everything that wears a skin, also for copies of copies.
 build.FILL, build.FILL_COLOUR = 0.58, Color3.new(0.95, 0.95, 1)
+local FILLED = "Filled"
+
+local function filled(skin: Instance)
+	local s = skin :: SurfaceAppearance
+	s.EmissiveStrength, s.EmissiveTint = build.FILL, build.FILL_COLOUR
+end
+CollectionService:GetInstanceAddedSignal(FILLED):Connect(filled) -- was out of the world while the light changed
 
 local skins: { [string]: SurfaceAppearance } = {}
--- Colour and roughness together, with square pixels up close.
+function build.fill(strength: number, colour: Color3?)
+	build.FILL, build.FILL_COLOUR = strength, colour or build.FILL_COLOUR
+	for _, s in skins do filled(s) end
+	for _, s in CollectionService:GetTagged(FILLED) do filled(s) end
+end
+
+-- Colour and roughness together, with square pixels up close. Nobody sees pixels in the roughness, so that one is small.
 function build.skin(name: string): SurfaceAppearance
 	if not skins[name] then
 		local maps: any = { ColorMap = build.picture(`{name}-colour`) or build.picture(name) }
-		maps.RoughnessMap = build.picture(`{name}-rough`)
+		maps.RoughnessMap = build.picture(`{name}-rough`, 2)
 		if maps.ColorMap then maps.EmissiveMask = build.shining() end
 		local skin = if next(maps) then AssetService:CreateSurfaceAppearanceAsync(maps) else Instance.new("SurfaceAppearance")
 		skin.ResampleMode = Enum.ResamplerMode.Pixelated
-		skin.EmissiveStrength, skin.EmissiveTint = build.FILL, build.FILL_COLOUR
+		skin:AddTag(FILLED)
+		filled(skin)
 		skins[name] = skin
 	end
 	return skins[name]:Clone()
@@ -97,6 +154,12 @@ end
 -- One mesh out of the packed bytes. Returns its content, its middle, and where the next one starts.
 local function readMesh(about: any, e: any, bytes: buffer, from: number, STUDS: number): (Content, Vector3, number)
 	local mesh = AssetService:CreateEditableMesh()
+	for _ = 1, 20 do -- memory that was just given back can take a moment
+		if mesh then break end
+		task.wait(0.05)
+		mesh = AssetService:CreateEditableMesh()
+	end
+	assert(mesh, "No memory left for a model")
 	local n, at = e.points, from
 	local function unpack16(size: number, where: any, make: (number, number, number) -> any, scale: number)
 		local list = table.create(n)
@@ -183,6 +246,7 @@ export type Node = { name: string, parent: string?, rest: CFrame, pieces: { Piec
 export type Model = { nodes: { Node }, bones: any }
 
 local cache: { [string]: Model } = {}
+local nameOf: { [string]: string } = {} -- of everything in the cache
 -- All parts of a model, once: clone them to put them in the world. size: 2 makes everything twice as big.
 function build.open(name: string, size: number?): Model
 	local key = `{name}{size or 1}`
@@ -197,6 +261,8 @@ function build.open(name: string, size: number?): Model
 		for _, e in n.meshes do
 			local content, middle
 			content, middle, from = readMesh(about, e, bytes, from, STUDS)
+			local wide = e.at.span
+			if wide[1] + wide[2] + wide[3] == 0 then continue end -- nothing to see: the sniper's sling, which moves like cloth
 			local part = AssetService:CreateMeshPartAsync(content, { CollisionFidelity = Enum.CollisionFidelity.Box })
 			part.Name = n.name
 			part.Anchored = true
@@ -221,8 +287,33 @@ function build.open(name: string, size: number?): Model
 		end
 		table.insert(model.nodes, node)
 	end
-	cache[key] = model
+	cache[key], nameOf[key] = model, name
 	return model
+end
+
+-- Gives back the memory of models and pictures: a list of names, or the start of their names ("street-").
+-- Take what wears them out of the world first. They are made again when somebody asks for them.
+function build.forget(what: string | { string })
+	local function meant(name: string): boolean
+		if type(what) == "string" then return name:sub(1, #what) == what end
+		return table.find(what, name) ~= nil or table.find(what, (name:gsub("%-colour$", ""):gsub("%-rough$", ""))) ~= nil
+	end
+	for key, model in cache do
+		if not meant(nameOf[key]) then continue end
+		for _, node in model.nodes do for _, p in node.pieces do p.part:Destroy() end end
+		cache[key], nameOf[key] = nil, nil
+	end
+	for name, skin in skins do
+		if meant(name) then
+			skin:Destroy()
+			skins[name] = nil
+		end
+	end
+	for _, list in { pictures, masks } do
+		for name in list do
+			if name ~= "" and meant(name) then drop(list, name) end
+		end
+	end
 end
 
 return build

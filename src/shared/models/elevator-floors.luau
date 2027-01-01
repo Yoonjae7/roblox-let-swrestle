@@ -1,0 +1,2 @@
+-- Made by tools/pack.mjs, don't edit by hand.
+return { about = { width = 8, height = 192, bytes = 6144, pieces = 1 }, data = "KLUv/WAAF90GAOgPDRv/BgUN/wICBAYFDebXnei9Td+PIiUkLENCS2Ko4NWaAVDKyBhN1QESSBCIErgIQVMgESgGjQgVkQIiEwoVaw39G2CaqXhnZAfg3dY3IF9PlceRtz9pm3qdbdbHcfIf0fyKy+Fq6vDnQwiTSDiHzpSRVH/XgOgAkiodL0mG9PrC/8IMRhuqH+PXcwC3STyVMGDwSFodWAbCFz32vhg3BIOf68YesFt4qTMP/DM3Hnz5un+I6Oh6wLiGji967lR5qUOn6Uz0jTl7PzU4h4ONo3oM9aWm+/sgpA==" }

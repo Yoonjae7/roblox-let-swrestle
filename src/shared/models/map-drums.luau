@@ -12,7 +12,7 @@ return { about = {
 					metal = 0,
 					rough = 1,
 					at = { lo = { -13.0625, 0, -12.8125 }, span = { 0.625, 0.9375, 25.625 } },
-					uv = { lo = { 0.244140625, 0.00390625 }, span = { 0.74609375, 0.837890625 } },
+					uv = { lo = { 0.3135080635547638, 0.7076271176338196 }, span = { 0.6804435551166534, 0.21398305892944336 } },
 					painted = false,
 				},
 			},
@@ -20,4 +20,4 @@ return { about = {
 	},
 	bytes = 1304,
 	pieces = 1,
-}, data = "KLUv/WAYBNUSALZfazjwWs0BBNsG4o8fcSYHUo3n4XsuHgA2BLgmrU6GfhgsInHaAqBAEEKIENGMGkmBAiBRyCAyzYZIAVQAagBeADsMWtObzK4Guqa/m6C1pg+N7jPqs4qqE60Sjar77C6Py6MMRYYSw4nh/O/qhP7fekugYndxu7uLW9y/Tkgn5CW1a9xL6o2vc2l3eXQu/fL4hfW7AUzkV2WtaVXWrlXVmlIZhTNUxqHXkkc445RcU6fkLpVxTZNudpuCa/ok+pK7vZInkWflnO2YTZVn1WXrlTRVX9I5+zgqiq1pUWwXiWtNgaB2iZLWdKdn9ydnTdPdrg7Cmppc7dpMrenOaANHOAzxww433GYY9+0F2wonbBuh9sEG1y6gTfDAtGewZceGLfABA/yTGFTaBbo8iaiWc/bjaqqoVpcN6NJUg0rO2QiSqjyIYiJrNlVJ8MRE0gpUpayJiYTFVOWrygCm32xzcZviNcVpis8Ulznm4jAtv+xyyyzEV1aZeIrJKJ9sconw4SQLHwEeXGTgIb9BRv/90du3x707dnPMe/dGbo3cutwZuTFyX2xx7gqJKZ5YIoCFqIEJdzCQQLbW2A0AT9I6kukGRIDa1D77/xvoJpv9nzEdv+95OvP9lmT8vud0+OF51a36tX5+/++R3Lv2mP5Zf0x/DPSXsO5aqqVQ9Akv7B1LxY4P9sJOgbiG5LupJA2slcMTYBdjdHqIAakgvIoNNUw0AnOAiQcSVG+ukVuFhZ9ar6qG2B2QSskeq7SsXgLqXl24kcMhBqCC8CqmaA2G+awJCLVv01QD" }
+}, data = "KLUv/WAYBFUTACZfbzvgGmcMnK0DmYFT2xA9TsrREczgiInfkIfRh2EepYUJWScJdRCT9lMOANW3StGjkVMIoBbpwat2pKfip1oAagBhAK0eq2o1WVacjlX9Ryri7I7cOz34pQeXngwmD/Uk1IPJL+09wzN8Ds+hztW5/582/f+ZZ+YoZniG9376/u3f/6dNaRPb1t5PZ9v6n77brPae4Tarf4bfxP69A1oyW7x61SAOmQVCX9VnSmZd46vunK/KcyCzO2cP8MjtASIVqYRHbtN4Mu2d82oacXp5/JVInP4i5ryUyJNpeRSQavXecfq21mo3pThtGrV6rSxO1cJanfYTp2g6rT7zilMmV6vNhnG6NAkS149wOMQf7vCGhTP894Ur+J5whPve4/3gBue9YOC7E3zgAgE/r3vAcz/AcX/T2Ivam1fWNO6EyyMBhBK5E34ReWVKZC9qefRhvaoSU2aTxl7VCExmi7pelShGZodUXlUo1znx64nrc9bjrL9Zb3P262tkTvOZyzzG5TB/uctVlg/fcpavoFzlKUe5sOQnN3nJSUQ+8uBFHvJxkAP/cY+Nd5zjG9dAn4E+RY+B/gK9xSuOnkJ/4gGAiKjBiXYiCWxrjd0AU9I8svEGRGDa1D77/xvwad7lzXGO2/F9X4rLyxi343uuftQsq0jNKlahoabgYrGKVVSTitpkAB1NDqB111o9BSOZnMLcuVQsWUovqNSo0kh5qijVHBdAEHSqBYsI1aFDPcG2wCYVb6RVNntaA0nrcPMIJL2Cl0qO+EaMCY1KiTC26CFA1D+YCtJ4Wd8F1hdMBSMyfnrQcbBSgwsAag==" }

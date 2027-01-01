@@ -3,7 +3,7 @@
 -- the fingers are at any moment. Metres and quaternions, seen from the camera (-Z is forward, +Y up).
 -- Plain Luau. `pose` fills in the same tables every time, so it costs no memory.
 --   local clip = read.open(data, "reload")
---   local out = read.new()                      -- one is enough, for all clips
+--   local out = read.new()                      -- one is enough, for all clips and guns
 --   read.pose(clip, seconds, out, state)        -- state: from live.luau. Leave it out for the bare move
 local read = {}
 
@@ -13,8 +13,9 @@ export type Turn = { qx: number, qy: number, qz: number, qw: number }
 -- fingers: 15 turns from their own parent bone: index 1-3, middle 4-6, ring 7-9, little 10-12, thumb 13-15
 export type Arm = { hand: Place, fore: Place, upper: Place, shoulder: Place, fingers: { Turn } }
 -- held: where the gun is held. gun: the gun itself, the same unless it spins round a finger.
-export type Out = { held: Place, gun: Place, slide: Place, trigger: Place, magazine: Place, right: Arm, left: Arm }
-export type Clip = { name: string, about: any, length: number, events: { { at: number, name: string } }, dropAt: number?, lowers: boolean, moments: number, from: any, still: { number }, moving: { number }, lo: { number }, span: { number }, bytes: buffer, now: { number }, at: number }
+-- Only the bolt rifle fills in round (the one before the bolt) and taken (what the fingers took out of it).
+export type Out = { held: Place, gun: Place, slide: Place, trigger: Place, magazine: Place, round: Place, taken: Place, right: Arm, left: Arm }
+export type Clip = { name: string, about: any, length: number, events: { { at: number, name: string } }, dropAt: number?, lowers: boolean, steps: { any }?, turns: { number }, moments: number, from: any, still: { number }, moving: { number }, lo: { number }, span: { number }, bytes: buffer, now: { number }, at: number }
 
 local sin, cos, sqrt, acos, exp = math.sin, math.cos, math.sqrt, math.acos, math.exp
 local u16, f32 = buffer.readu16, buffer.readf32
@@ -37,6 +38,7 @@ local function decode(text: string): buffer
 	return out
 end
 
+local TURNS = { "magazineTurn", "right.turn", "right.thumb", "left.turn", "left.thumb", "heldTurn" }
 local opened: { [any]: { [string]: Clip } } = {}
 -- data: require("./pistol"). Opening it again gives the same clip.
 function read.open(data: any, name: string): Clip
@@ -45,8 +47,10 @@ function read.open(data: any, name: string): Clip
 	if mine[name] then return mine[name] end
 	local c = data.clips[name]
 	if not c then error(`no clip called {name}`) end
+	local turns = {}
+	for _, turn in TURNS do table.insert(turns, data.starts[turn]) end
 	-- What stands still is filled in once, `pose` only writes the rest.
-	local clip: Clip = { name = name, about = data.about, length = c.length, events = c.events or {}, dropAt = c.dropAt, lowers = c.lowers == true, moments = c.moments, from = data.starts,
+	local clip: Clip = { name = name, about = data.about, length = c.length, events = c.events or {}, dropAt = c.dropAt, lowers = c.lowers == true, steps = c.steps, turns = turns, moments = c.moments, from = data.starts,
 		still = { c.aim, c.trigger }, moving = c.moving, lo = c.lo, span = c.span, bytes = decode(c.data), now = table.clone(c.lo), at = 1 }
 	mine[name] = clip
 	return clip
@@ -59,7 +63,7 @@ local function arm(): Arm
 	return { hand = place(), fore = place(), upper = place(), shoulder = place(), fingers = fingers }
 end
 function read.new(): Out
-	return { held = place(), gun = place(), slide = place(), trigger = place(), magazine = place(), right = arm(), left = arm() }
+	return { held = place(), gun = place(), slide = place(), trigger = place(), magazine = place(), round = place(), taken = place(), right = arm(), left = arm() }
 end
 
 -- ---- Small sums ----
@@ -149,7 +153,8 @@ end
 
 -- ---- A moment ----
 -- Fills clip.now with all numbers at t seconds.
-local function sample(clip: Clip, t: number, turns: { number })
+local function sample(clip: Clip, t: number)
+	local turns = clip.turns
 	local n, bytes, now, moving = clip.moments, clip.bytes, clip.now, clip.moving
 	local count = #moving
 	if count == 0 then return end
@@ -174,7 +179,13 @@ local function sample(clip: Clip, t: number, turns: { number })
 	end
 end
 
-local TURNS: { number } = {}
+-- Only how the gun is held at t seconds: metres, then angles.
+function read.hold(clip: Clip, t: number): (number, number, number, number, number, number)
+	sample(clip, t)
+	local now, p, r = clip.now, clip.from.at, clip.from.angles
+	return now[p], now[p + 1], now[p + 2], now[r], now[r + 1], now[r + 2]
+end
+
 local PULL = { 0.01, 0.05, 0.03 } -- the trigger finger as the shot breaks
 
 local function poseArm(a: Arm, held: Place, now: { number }, from: any, side: string, about: any, alive: boolean, trigger: number, time: number)
@@ -209,11 +220,12 @@ local function poseArm(a: Arm, held: Place, now: { number }, from: any, side: st
 	read.bendArm(a, if side == "right" then 1 else -1)
 end
 
+local body, free = place(), place()
+local DRIFT = sin(1) * 0.0045 -- the sway that is in everything saved
 -- t: seconds from the start of the clip. state: the table live.step works on, or nil for the bare move.
 function read.pose(clip: Clip, t: number, out: Out, state: any?): Out
 	local now, from, about = clip.now, clip.from, clip.about
-	if #TURNS == 0 then TURNS = { from.magazineTurn, from["right.turn"], from["right.thumb"], from["left.turn"], from["left.thumb"] } end
-	sample(clip, t, TURNS)
+	sample(clip, t)
 	local held, gun = out.held, out.gun
 	local p, r = from.at, from.angles
 	local x, y, z, rx, ry, rz, time, trigger = 0, 0, 0, 0, 0, 0, 0, clip.still[2]
@@ -239,7 +251,16 @@ function read.pose(clip: Clip, t: number, out: Out, state: any?): Out
 
 	local slide = now[from.slide]
 	if state then slide = if state.clipSlide then math.max(slide, state.open * about.slideTravel) else state.open * about.slideTravel end
-	on(out.slide, gun, 0, 0, slide, 0, 0, 0, 1)
+	local seat = about.slide
+	if seat then -- a bolt: it also turns, and the next round comes up in front of it
+		local lift, rise, first = now[from.lift] / 2, 1 - now[from.rise], about.round
+		on(out.slide, gun, seat[1], seat[2], seat[3] + slide, 0, 0, sin(lift), cos(lift))
+		on(out.round, out.slide, first[1], first[2] - rise * 0.008, first[3], sin(rise * 0.025), 0, 0, cos(rise * 0.025))
+		local h, q = from.held, from.heldTurn
+		on(out.taken, gun, now[h], now[h + 1], now[h + 2], now[q], now[q + 1], now[q + 2], now[q + 3])
+	else
+		on(out.slide, gun, 0, 0, slide, 0, 0, 0, 1)
+	end
 	local at = about.trigger.at
 	on(out.trigger, gun, at[1], at[2], at[3] + (if state then state.triggerBack else 0), 0, 0, 0, 1)
 	local m, q = from.magazine, from.magazineTurn
@@ -247,6 +268,30 @@ function read.pose(clip: Clip, t: number, out: Out, state: any?): Out
 
 	poseArm(out.right, held, now, from, "right", about, now[from.rightAlive] > 0.5, trigger, time)
 	poseArm(out.left, held, now, from, "left", about, true, trigger, time)
+	if state then
+		-- A hand on the slide goes back with it when the gun is empty. One that let go of the gun altogether
+		-- stays where it is before the eye, whatever the gun does.
+		local hand, slides, lets = out.left.hand, from["left.onSlide"], from["left.body"]
+		if slides and now[slides] > 0 then
+			local dx, dy, dz = rotate(gun, 0, 0, (slide - now[from.slide]) * now[slides])
+			hand.x, hand.y, hand.z = hand.x + dx, hand.y + dy, hand.z + dz
+			read.bendArm(out.left, -1)
+		elseif lets and now[lets] > 0 then
+			local k, still, h, s, q, arc = now[lets], body, about.hip, from["left.at"], from["left.turn"], from["left.arc"]
+			still.x, still.y, still.z = h[1] + now[p], h[2] + now[p + 1], h[3] + now[p + 2]
+			fromAngles(still, now[r], about.hipTurn + DRIFT + now[r + 1], now[r + 2])
+			on(free, still, now[s], now[s + 1], now[s + 2], now[q], now[q + 1], now[q + 2], now[q + 3])
+			hand.x += (free.x + now[arc] - hand.x) * k
+			hand.y += (free.y + now[arc + 1] - hand.y) * k
+			hand.z += (free.z + now[arc + 2] - hand.z) * k
+			if hand.qx * free.qx + hand.qy * free.qy + hand.qz * free.qz + hand.qw * free.qw < 0 then k = -k end
+			local a = 1 - math.abs(k)
+			local qx, qy, qz, qw = hand.qx * a + free.qx * k, hand.qy * a + free.qy * k, hand.qz * a + free.qz * k, hand.qw * a + free.qw * k
+			local l = 1 / sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
+			hand.qx, hand.qy, hand.qz, hand.qw = qx * l, qy * l, qz * l, qw * l
+			read.bendArm(out.left, -1)
+		end
+	end
 	return out
 end
 

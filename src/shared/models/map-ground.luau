@@ -12,7 +12,7 @@ return { about = {
 					metal = 0,
 					rough = 1,
 					at = { lo = { -15, 0, -15 }, span = { 30, 0, 30 } },
-					uv = { lo = { 0.03125, 0.03125 }, span = { 0.9375, 0.9375 } },
+					uv = { lo = { 0, 0 }, span = { 1, 1 } },
 					painted = false,
 				},
 			},
@@ -20,4 +20,4 @@ return { about = {
 	},
 	bytes = 256,
 	pieces = 1,
-}, data = "KLUv/WAAAI0DALKFEBfAaw7/7etvvf/6F1+/h31dbrnllluyU53NZZO5VI5J5NEYFolD4SAwU/dqd0ytdrfa0Uzd3d0xNTS92iMxdbfaBxWgsAIK1FIHsM5o24AcSECGYXqZzD42YGBCzLR0Gyk0Ymi6CEEtDOH4hRgk" }
+}, data = "KLUv/WAAAJUDADKGERfAaw7/7etvvf/6F1+/h+ayu2S7S7Z7p53NZZO5VI5J5NEYFolD4SAwe+7V7tizWkSx5261pxl0d/d3DFqqXi2iGHS32gcUINDQttiAAzgA3UAolS0QS2IGrwF5iNPLYARBPBFlAIkbCAgCDkIgLg==" }

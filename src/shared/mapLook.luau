@@ -3,6 +3,7 @@
 -- The pictures in assets/map/ already hold all this light: the lamps are for fighters, guns and the plain pictures.
 --   lamp    the floodlights over the mat as one lamp, the only one with shadows
 --   lamps   the small ones. fire: flickers between flicker.from and flicker.to
+--   fighters the light from everywhere as the fighters, hands and guns get it in Roblox, matched by eye
 --   fill    light from everywhere, from above and below
 --   cold    the cold edge on the fighters, from the dock; the yard itself ignores it
 --   fog     density is the web game's (squared fog); from and to are the nearest straight fog
@@ -40,6 +41,7 @@ return {
 		{ at = { x = -14.3, y = 6.4, z = 0 }, colour = { r = 0.485, g = 0.936, b = 0.955 }, strength = 0.9, reach = 9, angle = 360, fire = false },
 	},
 	flicker = { from = 0.85, to = 1.15, perSecond = 12 },
+	fighters = { strength = 0.58, colour = { r = 0.95, g = 0.95, b = 1 } },
 	fill = { above = { r = 0.522, g = 0.573, b = 0.8 }, below = { r = 0.416, g = 0.318, b = 0.282 }, strength = 3 },
 	cold = { at = { x = -10, y = 7, z = 0 }, to = { x = 0, y = 0, z = 0 }, colour = { r = 0.498, g = 0.812, b = 0.839 }, strength = 2.6 },
 	fog = { colour = { r = 0.2, g = 0.157, b = 0.227 }, density = 0.0135, from = 14, to = 108 },

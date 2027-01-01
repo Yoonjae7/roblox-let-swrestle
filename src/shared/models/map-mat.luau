@@ -12,7 +12,7 @@ return { about = {
 					metal = 0,
 					rough = 1,
 					at = { lo = { -4, 0, -4 }, span = { 8, 0.125, 8 } },
-					uv = { lo = { 0.001953125, 0.00390625 }, span = { 0.939453125, 0.8828125 } },
+					uv = { lo = { 0.002016128972172737, 0.0042372881434857845 }, span = { 0.5282257776707411, 0.9745763004757464 } },
 					painted = false,
 				},
 			},
@@ -20,4 +20,4 @@ return { about = {
 	},
 	bytes = 512,
 	pieces = 1,
-}, data = "KLUv/WAAAaUGAKLKICCQvRtMp+7uVhSZaSKgQdTG9hKy/xO4QekPpT+U/lCzKT07Nzs5NzWXmZiXlslKyknJYyTko2OxkXFRcZiIeGgYLCQcFBwIuGfj3Xo22672fTpXT5RLfS/cpSdaeXqilup7rTzTYKdYSzULdYqZSJdGp1jo84Mep9ifxf5lP9myst8BK6CwxmZiuQbQ1Gw1BgAAB3CgAQI+MARdiWCDieIKKRpVLE6ii7rIGpArFAGlTjrTK/i+i4x8MqipkTFpHASSHm0Xtv4y1MFbvEyEAOAE" }
+}, data = "KLUv/WAAAY0GANIKISCQvRvT1dVlrk9mtknDE8y6Fp8MeteS/lD6Q+kPpT8hKT07Nzs5NzWXmZiXlslKyknJYyTko2OxkXFRcZiIeGgYLCQcFBwIuJer2b5PpuvlYrvvW1l6OdXn+1CkXs5E6+VOpe8z0f6+EQiX+gYbgVy8W4QRSMT6Q7MR6L9a/66fa1fX7yugsMZGorkG4HSbBwAADxigAQQOaMho3EAAEeJxggMcXdRE1mCqjsR0O1RNHkG3nTVnkyKMTlDk4xCMeBrOFyqCgQ7c0tsgFpgn" }
