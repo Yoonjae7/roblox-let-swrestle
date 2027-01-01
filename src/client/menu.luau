@@ -256,6 +256,7 @@ local function buildHome(root: any)
 	ui.about = paper.word(root, x, y, px, CHALK, aboutFoe(over or foe), "l", { most = deck })
 	y += letters.ROWS * px + u(16)
 	paper.wordButton(root, x, y, "Settings and controls", "O", { face = INK, ink = MAT, hot = CHALK, hotInk = INK, lift = 2, px = px }, function() open(not sheet) end)
+	if does.home then paper.wordButton(root, x + paper.buttonSize("Settings and controls", "O", px) + u(10), y, "Walk around", "M", { face = INK, ink = MAT, hot = CHALK, hotInk = INK, lift = 2, px = px }, does.home) end
 	if beside then buildSheet(root, left) end
 end
 
@@ -404,6 +405,9 @@ function menu.close()
 	wait = nil
 	show(nil)
 end
+-- The place that is picked: "yard", "elevator" or "street".
+function menu.place(): string return PLACES[place] end
+
 function menu.isOpen(): boolean
 	return page ~= nil
 end

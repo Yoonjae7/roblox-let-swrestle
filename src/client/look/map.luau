@@ -91,9 +91,10 @@ local function lights()
 	spot.Color, spot.Brightness, spot.Shadows = colour(L.colour), map.LAMP * (L.power or 1), true
 	spot.Parent = lamp
 	dims(spot, false)
+	local small = map.SMALL * (if map.name == "street" then 0.45 else 1) -- its shop windows are bright already
 	for _, l in LOOK.lamps do
 		local light = Instance.new("PointLight")
-		light.Color, light.Range, light.Brightness, light.Shadows = colour(l.colour), l.reach * STUDS, l.strength * map.SMALL, false
+		light.Color, light.Range, light.Brightness, light.Shadows = colour(l.colour), l.reach * STUDS, l.strength * small, false
 		light.Parent = holder(place(l.at), if l.fire then "Fire" else "Small")
 		if l.fire then table.insert(flickering, light) else dims(light, l.bad == true) end
 	end
@@ -205,9 +206,11 @@ local function moveLift(dt: number)
 end
 
 -- ---- Building one and taking it away
+local moved = Vector3.zero -- how far the map stands from where the rules have it, in studs: only the lobby does
 local function clear()
 	local old = map.name and MAPS[map.name]
 	map.name, map.ride, map.shake, map.excitement = nil, nil, 0, 0
+	moved = Vector3.zero
 	if folder then folder:Destroy() end
 	folder, LOOK, number, slots = nil, nil, nil, nil
 	for _, s in skins do s:Destroy() end
@@ -220,7 +223,14 @@ local function clear()
 	build.forget(old.pictures)
 end
 
-local wanted: string, parentWanted: Instance = "", Workspace
+local wanted: string, parentWanted: Instance, atWanted: Vector3 = "", Workspace, Vector3.zero
+
+local function move(to: Vector3)
+	if folder then
+		for _, p in folder:GetDescendants() do if p:IsA("BasePart") then p.CFrame += to - moved end end
+	end
+	moved = to
+end
 local busy = false
 
 -- Stops halfway when another map is wanted by now.
@@ -273,6 +283,7 @@ local function raise(name: string)
 		table.clear(images)
 	end
 	lights()
+	if atWanted ~= Vector3.zero then move(atWanted) end
 	if name == "elevator" then
 		lift()
 		moveLift(1e-4)
@@ -295,19 +306,20 @@ end
 
 -- Puts this map there and takes the old one away with all its light and memory. Takes some frames, and returns when
 -- it is done; quick when it stands there already. Asked again meanwhile: the last one asked for wins.
-function map.show(parent: Instance, name: string): Instance?
+function map.show(parent: Instance, name: string, at: Vector3?): Instance?
 	local which = known(name)
 	if not which then
 		warn(`No looks for the map {name}`)
 		return nil
 	end
-	wanted, parentWanted = which, parent
+	wanted, parentWanted, atWanted = which, parent, at or Vector3.zero
 	if busy then
 		while busy do task.wait() end
 		return folder
 	end
 	if map.name == which and folder then
 		if folder.Parent ~= parent then folder.Parent = parent end
+		if moved ~= atWanted then move(atWanted) end
 		return folder
 	end
 	busy = true

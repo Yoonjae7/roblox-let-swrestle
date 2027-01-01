@@ -84,12 +84,24 @@ local function drop(list: { [string]: Picture | false }, name: string)
 end
 
 local pictures: { [string]: Picture | false } = {}
+-- Other colours for a painting: the picture "player@me-colour" is "player-colour" with the colours of paints.me.
+-- From one colour to another, each as the picture holds it (red + green * 256 + blue * 65536).
+build.paints = {} :: { [string]: { [number]: number } }
 -- smaller: 2 makes it half as wide and high, for what nobody looks at closely.
 function build.picture(name: string, smaller: number?): Content?
 	if pictures[name] == nil then
 		pictures[name] = false
-		if models:FindFirstChild(name) then
-			local about, bytes = open(name)
+		local file, who = name:gsub("@%w+", ""), name:match("@(%w+)")
+		if models:FindFirstChild(file) then
+			local about, bytes = open(file)
+			local swap = if who then build.paints[who] else nil
+			if swap then
+				for i = 0, about.width * about.height * 4 - 4, 4 do
+					local v = buffer.readu32(bytes, i)
+					local to = swap[v % 0x1000000]
+					if to then buffer.writeu32(bytes, i, v - v % 0x1000000 + to) end
+				end
+			end
 			pictures[name] = make(name, bytes, about.width, about.height, smaller)
 		end
 	end
@@ -140,7 +152,7 @@ end
 function build.skin(name: string): SurfaceAppearance
 	if not skins[name] then
 		local maps: any = { ColorMap = build.picture(`{name}-colour`) or build.picture(name) }
-		maps.RoughnessMap = build.picture(`{name}-rough`, 2)
+		maps.RoughnessMap = build.picture(`{name:gsub("@%w+", "")}-rough`, 2)
 		if maps.ColorMap then maps.EmissiveMask = build.shining() end
 		local skin = if next(maps) then AssetService:CreateSurfaceAppearanceAsync(maps) else Instance.new("SurfaceAppearance")
 		skin.ResampleMode = Enum.ResamplerMode.Pixelated

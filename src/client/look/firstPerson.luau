@@ -108,7 +108,7 @@ local function buildArm(side: string)
 	for _, n in build.open(`{side}Arm`, SIZE).nodes do
 		for _, piece in n.pieces do
 			local part = piece.part:Clone()
-			build.skin(`{side}Arm`).Parent = part
+			build.skin(`{side}Arm@me`).Parent = part
 			local bones = {}
 			for _, name in ABOUT.bones do bones[name] = part:FindFirstChild(name, true) end
 			prepare(part)

@@ -20,16 +20,18 @@ local moves = require(Shared.moves.read)
 
 local Client = script.Parent
 local camera = require(Client.camera)
-local demo = require(Client.demo)
 local gunMark = require(Client.gunMark)
 local hud = require(Client.hud)
 local input = require(Client.input)
+local lobby = require(Client.lobbyView)
 local menu = require(Client.menu)
 local result = require(Client.result)
 local slots = require(Client.slots)
 local sound = require(Client.sound)
 local talkCamera = require(Client.talkCamera)
 local talkView = require(Client.talkView)
+local about = require(Shared.lobby)
+local avatar = require(Client.look.avatar)
 local effects = require(Client.look.effects)
 local fighters = require(Client.look.fighters)
 local firstPerson = require(Client.look.firstPerson)
@@ -55,16 +57,17 @@ local world = Instance.new("Folder")
 world.Name = "World"
 world.Parent = Workspace
 arena.useMap("club")
+avatar.own()
+fighters.dress("player", "player@me")
 -- What is always close comes first, in case the memory for pictures runs out.
 fighters.build(world)
 moves.openAll(task.wait)
 firstPerson.build(world)
 items.build(world)
-map.show(world, "club")
 effects.start(world)
 sound.start()
 
-local now_: any = nil -- what is on the screen: the match as predicted (net/predict), or the fight behind the menu (demo)
+local now_: any = nil -- what is on the screen: the match as predicted (net/predict), or nil in the lobby
 local real, live = false, false -- a fight of the server; and it has begun there
 local names = { player = "", bot = "" }
 local paused, solo, shown = false, true, false -- shown: the winner screen is up
@@ -114,7 +117,7 @@ local function react(e)
 end
 
 -- ---- From the menu to a fight and back
--- The fight behind the menu.
+-- Back to the street, as yourself.
 local function goHome(text: string?)
 	turn += 1
 	local mine = turn
@@ -123,18 +126,14 @@ local function goHome(text: string?)
 	hud.finish()
 	result.hide()
 	hud.wait("LOADING")
-	arena.useMap("club")
-	map.show(world, "club")
+	map.show(world, about.map, about.AT)
 	if mine ~= turn then return end
-	me, other = "player", "bot"
-	fighters.dress("player", "player")
-	fighters.dress("bot", "flint")
-	freshStart()
-	now_, waiting = demo.new(), 0
-	sound.place("club")
+	sound.place(about.map)
+	remote("Home"):FireServer()
+	lobby.open()
+	menu.close()
 	hud.wait(nil)
-	menu.open()
-	if text then menu.waiting(text) end
+	if text then lobby.say(text) end
 end
 
 local function leave()
@@ -148,7 +147,14 @@ local function resume()
 	menu.close()
 end
 
+-- In the lobby the same key opens the start page, over the street.
+local function showMenu(on: boolean)
+	if on then menu.open() else menu.close() end
+	lobby.walk(not on)
+end
+
 local function pause()
+	if lobby.inside and not menu.isOpen() then return showMenu(true) end
 	if not real or shown or menu.isOpen() then return end
 	paused = true
 	if solo then Pause:FireServer(true) end
@@ -168,6 +174,7 @@ menu.start(playerGui, {
 	leave = leave,
 	resume = resume,
 	pause = pause,
+	home = function() showMenu(false) end,
 	sensitivity = function(n: number) input.sensitivity = n end,
 	click = function(name: string) sound.click(name) end,
 })
@@ -180,11 +187,20 @@ talkView.start(playerGui)
 slots.start(playerGui)
 gunMark.start(playerGui)
 scope.start(playerGui)
+lobby.start(playerGui, {
+	fight = function(who: string) Fight:FireServer(menu.place(), who) end,
+	ask = function(player: Player) remote("Ask"):FireServer(player, menu.place()) end,
+	answer = function(user: number, yes: boolean) remote("Answer"):FireServer(user, yes) end,
+	place = menu.place,
+})
+remote("Asked").OnClientEvent:Connect(lobby.asked)
+remote("Say").OnClientEvent:Connect(lobby.say)
 
 remote("Whole").OnClientEvent:Connect(function(news)
 	turn += 1
 	local mine = turn
 	real, live, paused, shown, now_ = true, false, false, false, nil
+	lobby.close()
 	menu.waiting(nil)
 	menu.close()
 	result.hide()
@@ -197,8 +213,11 @@ remote("Whole").OnClientEvent:Connect(function(news)
 	arena.useMap(place)
 	map.show(world, place)
 	if mine ~= turn then return end
-	fighters.dress(me, "player")
-	fighters.dress(other, LOOKS[news.level or ""] or "flint")
+	local foe = news.users[other]
+	fighters.dress(me, "player@me")
+	fighters.dress(other, if foe then avatar.look(foe) else LOOKS[news.level or ""] or "flint")
+	fighters.wear(me, avatar.hats(news.users[me], fighters.HEAD))
+	fighters.wear(other, if foe then avatar.hats(foe, fighters.HEAD) else {})
 	now_ = predict.new(me, news.match)
 	waiting, unsent = 0, {}
 	sound.place(place)
@@ -227,10 +246,6 @@ remote("News").OnClientEvent:Connect(function(news)
 end)
 
 local function step()
-	if not real then
-		for _, e in now_:step() do safely(e.type, react, e) end
-		return
-	end
 	local cmd, early, id = now_:step(input.command())
 	if #unsent == 0 then firstUnsent = id end
 	table.insert(unsent, cmd)
@@ -285,6 +300,11 @@ local function film(dt: number, m): CFrame
 end
 
 local function frame(dt: number)
+	if lobby.inside then
+		safely("lobby", lobby.update, dt)
+		safely("map", map.update, dt)
+		return
+	end
 	local open = menu.isOpen() or result.isOpen()
 	input.active = now_ ~= nil and real and not open
 	input.free = now_ ~= nil and real and talkView.wantsMouse(now_.now)
@@ -310,8 +330,8 @@ local function frame(dt: number)
 	local p = m[me]
 	phase += (p.stride * math.pi - phase) * (1 - math.exp(-30 * dt))
 	if real then setWheel(p) end
-	local view = if real then film(dt, m) else now_:film(dt, places)
-	local third = if real then camera.third else 1
+	local view = film(dt, m)
+	local third = camera.third
 	safely("fighters", fighters.update, dt, m, places, me, real and camera.distance < 0.75)
 	safely("hands", firstPerson.update, dt, p, view, input.dx, input.dy, phase, m.time, third)
 	safely("items", items.update, dt, m, me, view)
@@ -344,7 +364,9 @@ else
 end
 
 UserInputService.InputBegan:Connect(function(i, taken)
-	if taken or i.KeyCode ~= Enum.KeyCode.M or not real or not now_ then return end
+	if taken or i.KeyCode ~= Enum.KeyCode.M then return end
+	if lobby.inside then return showMenu(not menu.isOpen()) end
+	if not real or not now_ then return end
 	if menu.isOpen() then resume() else pause() end
 end)
 

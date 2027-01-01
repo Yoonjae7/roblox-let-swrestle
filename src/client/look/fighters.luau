@@ -36,7 +36,7 @@ end
 local function model(look: string, folder: Instance)
 	local made = { look = look, folder = Instance.new("Folder"), parts = {}, hidden = false }
 	made.folder.Name = look
-	for _, n in build.open(look).nodes do
+	for _, n in build.open((look:gsub("@%w+", ""))).nodes do
 		for _, piece in n.pieces do
 			local part = piece.part:Clone()
 			build.skin(look).Parent = part
@@ -50,7 +50,8 @@ local function model(look: string, folder: Instance)
 	return made
 end
 
--- Changes who the side `id` ("player" or "bot") looks like: "player", "flint", "reed" or "slab".
+-- Changes who the side `id` ("player" or "bot") looks like: "player", "flint", "reed" or "slab", or one of those in
+-- other colours, as "player@me" (build.paints).
 -- The first time it waits a moment while that body is made; after that it is free.
 function fighters.dress(id: string, look: string)
 	local b = bodies[id]
@@ -67,16 +68,33 @@ function fighters.dress(id: string, look: string)
 		made = b.models[look]
 		if b.wants ~= look then return end -- changed again meanwhile
 	end
-	if b.body then b.body.folder.Parent = nil end -- only what is worn is in the world
+	if b.body then
+		b.body.folder.Parent = nil -- only what is worn is in the world
+		if b.body.look:find("@u") then -- somebody else's colours: they may never come back
+			b.models[b.body.look] = nil
+			b.body.folder:Destroy()
+			build.forget({ b.body.look })
+		end
+	end
 	made.folder.Parent = b.folder
 	b.body = made
+end
+
+-- Hair and hats on that side's head (avatar.hats), instead of those before. HEAD: how high a fighter's head is, in studs.
+fighters.HEAD = 0.31 * STUDS
+local HEAD_AT = CFrame.new(0, 0.165 * STUDS, 0) -- its middle, from the bone
+function fighters.wear(id: string, hats: { any })
+	local b = bodies[id]
+	for _, h in b.hats do h.part:Destroy() end
+	b.hats = hats
+	for _, h in hats do h.part.Parent = b.folder end
 end
 
 function fighters.build(world: Instance)
 	for id, look in LOOKS do
 		local folder = Instance.new("Folder")
 		folder.Name = id
-		local b = { folder = folder, models = {}, body = nil :: any, wants = look, pose = poser.new(), hold = hold.new(), guns = {}, shadow = shadow(folder), root = CFrame.identity, muzzle = Vector3.zero }
+		local b = { folder = folder, models = {}, body = nil :: any, wants = look, pose = poser.new(), hold = hold.new(), guns = {}, hats = {} :: { any }, shadow = shadow(folder), root = CFrame.identity, muzzle = Vector3.zero }
 		for _, gun in worldGun.IDS do b.guns[gun] = worldGun.make(gun, SIZE, folder) end
 		bodies[id] = b
 		fighters.dress(id, look)
@@ -106,6 +124,22 @@ local function hide(body, hidden: boolean)
 	for _, p in body.parts do p.part.LocalTransparencyModifier = if hidden then 1 else 0 end
 end
 
+-- A body from model() at this place, in this pose. hips: where they are, in metres from the root.
+function fighters.put(body, root: CFrame, hips, turns: { number })
+	for _, p in body.parts do
+		p.part.CFrame = root * p.middle
+		for i, bone in p.bones do
+			local o = (i - 1) * 4
+			-- Every bone rests unturned, so its turn is the whole transform. Only the hips also move.
+			if i == 1 then
+				bone.Transform = p.hips * CFrame.new(hips.x * STUDS, hips.y * STUDS, hips.z * STUDS, turns[1], turns[2], turns[3], turns[4])
+			else
+				bone.Transform = CFrame.new(0, 0, 0, turns[o + 1], turns[o + 2], turns[o + 3], turns[o + 4])
+			end
+		end
+	end
+end
+
 function fighters.update(dt: number, m, places, me: string, close: boolean)
 	poser.update(dt, m, bodies.player.pose, bodies.bot.pose, places)
 	for id, b in bodies do
@@ -123,17 +157,10 @@ function fighters.update(dt: number, m, places, me: string, close: boolean)
 			ring.Transparency = 0.62 + 0.3 * high
 			ring.CFrame = CFrame.new(hips.X * STUDS, (floor + 0.008 + i * 0.006) * STUDS, hips.Z * STUDS) * CFrame.Angles(0, 0, math.pi / 2)
 		end
-		for _, p in b.body.parts do
-			p.part.CFrame = root * p.middle
-			for i, bone in p.bones do
-				local o = (i - 1) * 4
-				-- Every bone rests unturned, so its turn is the whole transform. Only the hips also move.
-				if i == 1 then
-					bone.Transform = p.hips * CFrame.new(h.x * STUDS, h.y * STUDS, h.z * STUDS, turns[1], turns[2], turns[3], turns[4])
-				else
-					bone.Transform = CFrame.new(0, 0, 0, turns[o + 1], turns[o + 2], turns[o + 3], turns[o + 4])
-				end
-			end
+		fighters.put(b.body, root, h, turns)
+		for _, hat in b.hats do
+			hat.part.LocalTransparencyModifier = if unseen then 1 else 0
+			hat.part.CFrame = b.body.parts[1].bones[5].TransformedWorldCFrame * HEAD_AT * hat.at
 		end
 		fighters.holdGun(b, if unseen then "none" else "all")
 	end
@@ -152,5 +179,7 @@ function fighters.holdGun(b, at: string)
 		if at == "none" then worldGun.hide(gun) else worldGun.place(gun, place, g.magazineOut) end
 	end
 end
+
+fighters.model = model
 
 return fighters
