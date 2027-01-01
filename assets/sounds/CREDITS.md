@@ -123,3 +123,13 @@ Each sound has numbered versions: `slam` with 3 versions is `slam.1.ogg` to `sla
 | `sniper.palmGrip` | 1 | towel: wet_towel_on_floor-05.flac, shop: wood_hit_08.ogg, crash: bfh1_hit_08.ogg |
 | `sniper.dryFire` | 1 | clicks: equipment_clicks3.wav, crash: bfh1_hit_08.ogg |
 | `sniper.shot` | 4 | library: M_21P.wav, library: M_26P.wav, crash: bfh1_hit_08.ogg, crash: bfh1_hit_07.ogg |
+
+## On Roblox
+This part is written by `tools/exportSounds.mjs`, everything above is copied from the web game. The recordings are only put one after
+the other in `sheets/`, a little softer, with silence in between. `src/shared/soundList.luau` says where each one starts.
+
+| File | Recordings | Licence of everything in it |
+|---|---|---|
+| `sheets/guns.ogg` | 92 | CC0 1.0 |
+| `sheets/body.ogg` | 54 | CC0 1.0 |
+| `sheets/world.ogg` | 30 | CC0 1.0 |
