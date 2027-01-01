@@ -92,6 +92,9 @@ function patches(json, read, { width, height }) {
     for (const [i, { r, u, v }] of done) { uv[i * 2] = (u * width - r.x + r.toX) / w; uv[i * 2 + 1] = (v * height - r.y + r.toY) / h; }
   } };
 }
+// A .glb stores painted points as amounts of light, Roblox wants them as on a screen.
+const screen = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+
 /** pixels: the picture size, and which part of it is used, when it has to be cut. */
 function model(name, file, { cutPicture } = {}) {
   const { json, read } = openGlb(file), parts = [], nodes = [], joints = new Set(json.skins?.flatMap((s) => s.joints) ?? []), bones = []; let triangles = 0, box = null;
@@ -109,7 +112,7 @@ function model(name, file, { cutPicture } = {}) {
         const normal = Buffer.alloc(pos.count * 3); g('NORMAL').list.forEach((v, k) => normal.writeInt8(Math.round(Math.max(-1, Math.min(1, v)) * 127), k)); parts.push(normal);
         const uv = g('TEXCOORD_0')?.list ?? new Float64Array(pos.count * 2); if (box && t) box.move(uv, index);
         e.uv = small(uv, 2, parts);
-        const c = g('COLOR_0'); e.painted = !!c; if (c) { const b = Buffer.alloc(pos.count * 3); for (let k = 0; k < pos.count; k++) for (let j = 0; j < 3; j++) b[k * 3 + j] = Math.round(Math.max(0, Math.min(1, c.list[k * c.size + j])) * 255); parts.push(b); }
+        const c = g('COLOR_0'); e.painted = !!c; if (c) { const b = Buffer.alloc(pos.count * 3); for (let k = 0; k < pos.count; k++) for (let j = 0; j < 3; j++) b[k * 3 + j] = Math.round(screen(Math.max(0, Math.min(1, c.list[k * c.size + j]))) * 255); parts.push(b); }
         if (e.skinned) { const j = g('JOINTS_0').list, w = g('WEIGHTS_0').list, a = Buffer.alloc(pos.count * 4), b = Buffer.alloc(pos.count * 4); for (let k = 0; k < j.length; k++) { a[k] = j[k]; b[k] = Math.round(w[k] * 255); } parts.push(a, b); }
         const ix = Buffer.alloc(index.length * 2); index.forEach((v, k) => { if (v > 65535) throw new Error(`${name}: too many points`); ix.writeUInt16LE(v, k * 2); }); parts.push(ix);
         triangles += e.triangles; node.meshes.push(e);
@@ -126,6 +129,6 @@ function model(name, file, { cutPicture } = {}) {
 const at = (...p) => path.join(root, 'assets', ...p), names = (dir, end) => (fs.existsSync(at(dir)) ? fs.readdirSync(at(dir)).filter((f) => f.endsWith(end)).map((f) => f.slice(0, -end.length)) : []);
 for (const f of names('fighters', '.glb')) console.log(model(f, at('fighters', `${f}.glb`)).text, '| picture', picture(`${f}-colour`, at('fighters', `${f}-colour.png`)), picture(`${f}-rough`, at('fighters', `${f}-rough.png`)));
 for (const g of names('guns', '.glb')) { const { text, box } = model(g, at('guns', `${g}.glb`), { cutPicture: at('guns/guns-colour.png') }); console.log(text, `| picture ${box.w}x${box.h}`, picture(`${g}-colour`, at('guns/guns-colour.png'), box), picture(`${g}-rough`, at('guns/guns-rough.png'), box)); }
-for (const m of names('map', '.glb')) console.log(model(`map-${m}`, at('map', `${m}.glb`)).text);
-for (const p of names('map', '.png')) console.log(`map-${p}: picture`, picture(`map-${p}`, at('map', `${p}.png`)));
+for (const m of names('map', '.glb').filter((m) => m !== 'map')) console.log(model(`map-${m}`, at('map', `${m}.glb`)).text);
+for (const p of names('map', '.png')) console.log(`yard-${p}: picture`, picture(`yard-${p}`, at('map', `${p}.png`)));
 console.log(`${Math.round(total / 1024)} KB in all`);
