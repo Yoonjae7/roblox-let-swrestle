@@ -1,10 +1,10 @@
--- Runs on the client of a running playtest (workspace attribute WithoutDrawing on, if the screen is locked):
+-- Has to be required by a LocalScript of the game itself (workspace attribute WithoutDrawing on, if the screen is locked):
 -- plays by itself for a while and says what went wrong and how long a frame takes.
 local SECONDS = 25
-local Shared = game:GetService("ReplicatedStorage").Shared
-local Client = game:GetService("Players").LocalPlayer.PlayerScripts.Client
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Client = game:GetService("Players").LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("Client")
 local LogService = game:GetService("LogService")
-local input = require(Client.input)
+local input = require(Client:WaitForChild("input"))
 local predict = require(Shared.net.predict)
 local measure = require(Shared.sim.fighter.measure)
 local faults, seen, last = {}, {}, nil
@@ -40,6 +40,8 @@ end
 local RunService = game:GetService("RunService")
 local frames, slow = 0, 0
 local beat = RunService.Heartbeat:Connect(function(dt) frames += 1 if dt > 1 / 30 then slow += 1 end end)
+repeat task.wait(0.2) until last or os.clock() - began > 30
+began, frames, slow = os.clock(), 0, 0
 task.wait(SECONDS)
 predict.receive, input.command = receive, command
 listen:Disconnect()

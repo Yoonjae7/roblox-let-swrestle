@@ -1,0 +1,2 @@
+-- Made by tools/exportMoves.mjs from the web game, don't edit by hand.
+return { "'O#$#$~~PPPP#fk$$#)~~PPPP#Pu~P|~Pw~Po~PpSPu%$#)~~PPPP#P|~Q)~Q$~Pu~PwSP|&$#)##PPPP#PV~P^~PY~PP~PQSPV'$#)##PPPP#PW~Pa~PZ~PP~PQSPW)$#$P2N/~x#TO*$#$^?@q'h#FX+$#$}^[PPO#Y[,%##-$#$[P$CPP#X{.$#$F@}pQ:#IV/$#$KjO@#;#Tp0$#$KjO@#;#Ud1$#$KjO@#;#R82$#$zZE*a=#au3$#$##P'PP#lk4%##5$#$,df)d[#[t7$#$PPPP###U58$#$K5HX$$#ZK9$#$}^EPPR#VZ:%##;$#$[P}^PP#X_<$#$Zt}kQ,#W3=$#$KjQa~f#Tp>$#$KjQa~f#Ud?$#$KjQa~f#R8@$#$nWqGB.#Z)A$#$##PzPP#YGB%##C$#$:X(xKZ#X{#&#$#PrMR.qWEs" }

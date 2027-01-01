@@ -87,6 +87,16 @@ Again.OnServerEvent:Connect(function(player)
 	if game_ and seatOf(player) and game_.match.rounds.phase == "done" then begin() end
 end)
 
+-- How slow everyone's connection is, in steps of 10 ms so that it seldom has to be sent.
+task.spawn(function()
+	while true do
+		task.wait(1)
+		if game_ then
+			for side, player in seats do game_.lag[side] = math.round(player:GetNetworkPing() * 100) / 100 end
+		end
+	end
+end)
+
 local left, quiet = 0, 0
 RunService.Heartbeat:Connect(function(dt)
 	if not game_ then return end

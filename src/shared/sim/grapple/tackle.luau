@@ -31,6 +31,11 @@ end
 -- A copy of where f is.
 local function spotOf(f) return { x = f.pos.x, y = f.pos.y, z = f.pos.z } end
 
+-- Online the one being tackled sees it later than it happens. lag: seconds there and back, from net/host.
+function tackle.extra(f): number
+	return math.min(f.lag or 0, 0.2)
+end
+
 -- Puts both on their spots, facing each other, and starts the move. room: floor it needs in front.
 function tackle.tieUp(match, a, b, move: string, room: number?)
 	local needs, boxes = room or ROOM, arena.current.boxes
@@ -50,12 +55,14 @@ function tackle.tieUp(match, a, b, move: string, room: number?)
 
 	local yaw, T = math.atan2(-dir.x, -dir.z), Config.tackle
 	local braced, dazed, fresh = (b.brace or 0) > 0, b.fists.stun > 0, b.stamina / Config.stamina.max
+	local extra = if dazed then 0 else tackle.extra(b)
 	local g = {
 		a = a, b = b, dir = dir, clock = START, move = move, decided = move ~= "takedown", wish = {},
 		sprawled = braced, headlock = braced and b.braceHead == true and tackle.canChoke(b), landed = false,
 		-- A high guard or a daze is easy to tackle.
-		full = T.sprawlWindow * (if dazed then 0 else 0.5 + 0.5 * fresh),
-		window = T.sprawlWindow * (0.4 + 0.6 * fresh) * (if dazed then 0 elseif b.fists.block > 0.5 then Config.fists.guardSprawl else 1),
+		full = T.sprawlWindow * (if dazed then 0 else 0.5 + 0.5 * fresh) + extra,
+		window = T.sprawlWindow * (0.4 + 0.6 * fresh) * (if dazed then 0 elseif b.fists.block > 0.5 then Config.fists.guardSprawl else 1) + extra,
+		extra = if extra > 0 then extra else nil,
 	} :: any
 	local function place(f, x, z, turn)
 		f.grapple, f.tackle, f.sliding, f.crouch, f.momentum = g, nil, false, 0, false
@@ -246,7 +253,7 @@ local function stepOne(match, g, dt)
 		return
 	end
 	g.clock += dt * T.pace
-	if not g.decided and (g.clock - START) / T.pace >= T.sprawlWindow then
+	if not g.decided and (g.clock - START) / T.pace >= T.sprawlWindow + (g.extra or 0) then
 		g.decided = true
 		if g.sprawled then g.move = if g.headlock then "guillotine" else "sprawl" end
 		if g.headlock then hands.tire(b, Config.ground.guillotine.stamina) end

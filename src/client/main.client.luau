@@ -15,6 +15,7 @@ local hands = require(Shared.sim.combat.hands)
 
 local camera = require(script.Parent.camera)
 local hud = require(script.Parent.hud)
+local moves = require(Shared.moves.read)
 local input = require(script.Parent.input)
 local sound = require(script.Parent.sound)
 local effects = require(script.Parent.look.effects)
@@ -38,6 +39,7 @@ world.Name = "World"
 world.Parent = Workspace
 -- What is always close comes first, in case the memory for pictures runs out.
 fighters.build(world)
+moves.openAll(task.wait)
 firstPerson.build(world)
 map.build(world)
 effects.start(world)

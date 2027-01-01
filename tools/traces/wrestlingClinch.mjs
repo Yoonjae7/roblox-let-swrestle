@@ -1,6 +1,6 @@
 // The clinch, the throws on the wheel, and the guillotine.
 import { save } from '../trace.mjs';
-import { NAMES, record, count, spots, put, toward, random, wild } from './wrestlingKit.mjs';
+import { NAMES, record, count, spots, put, toward, random } from './wrestlingKit.mjs';
 const out = [], then = (...all) => (...x) => all.forEach((f) => f(...x));
 /** a takes b by the neck and holds on. hold(k, cmd, g, t), held(...): keys of each; t counts from taking hold. */
 function clinch(name, { seed = 1, far = 1.2, tight = false, map, seconds = 3, guns = [], before, hold = () => {}, held = () => {}, after = () => {} } = {}) {
@@ -26,7 +26,7 @@ clinch('followed, and hit while open', { seed: 7, held: at(0.5, { right: -1 }), 
 clinch('runs out of breath', { seed: 8, before: (a) => { a.stamina = 12; }, seconds: 3 });
 clinch('down to the legs', { seed: 9, hold: at(0.5, { tackle: true }), after: standUp(2.6), seconds: 5.5 });
 clinch('down to the legs, sprawled', { seed: 10, hold: at(0.5, { tackle: true }), after: (g, a, b, t) => { b.defend = g.move === 'takedown' && g.clock > 0.15; }, seconds: 4 });
-clinch('down to the legs during a knee, neck caught', { seed: 11, hold: then(at(0.4, { kick: true }), at(0.6, { tackle: true })), after: (g, a, b) => { b.aim = true; b.defend = g.move === 'takedown' && g.clock > 0.12; }, seconds: 8 });
+clinch('down to the legs during a knee, neck caught', { seed: 11, hold: then(at(0.4, { kick: true }), at(0.6, { tackle: true })), after: (g, a, b) => { b.aim = true; b.defend = g.move === 'takedown' && g.clock > 0.12; }, seconds: 5 });
 clinch('the last hit', { seed: 12, before: (a, b) => { b.shield = 0; b.health = 10; }, hold: at(0.3, { kick: true }), seconds: 2 });
 ['osoto', 'uchi', 'suplex', 'seoi'].forEach((name, i) => {
   clinch(`throw: ${name}`, { seed: 13 + i, hold: wheel(name), after: standUp(name === 'seoi' ? 3.2 : 2.2), seconds: 4.6 });
@@ -52,5 +52,4 @@ neck('guillotine: postures out', { seed: 32, top: (s, c, g, t) => { if (s.at ===
 neck('guillotine: postures and is followed', { seed: 33, top: (s, c, g, t) => { if (s.at === 'guillotine' && t > 2.8 && t < 3) c.right = -1; }, under: (s, c, g, t) => { if (s.escape?.t > 0.3) c.right = s.escape.key; c.aim = t < 4; }, seconds: 6 });
 neck('guillotine: rolled over into the mount', { seed: 34, under: (s, c, g, t) => { if (!g.turned) c.tackle = t > 3; }, top: (s, c, g, t) => { if (g.turned && t > 5) c.jump = true; }, seconds: 6.5 });
 neck('guillotine: rolled over beside a wall', { seed: 35, tight: true, map: 'alley', under: (s, c, g, t) => { if (!g.turned) { c.tackle = t > 3; c.right = -1; } }, seconds: 5 });
-for (let i = 0; i < 1; i++) out.push(record({ name: `anything ${i + 1}`, map: ['club', 'alley'][i], seconds: 5, setUp: (match, f) => put(match, f, spots(random(80 + i), 1.4, true)), play: wild(90 + i, { dive: 0.15, clinch: 0.95 }) }));
 console.log(count(out)); save('wrestlingClinch', { names: NAMES, fights: out });

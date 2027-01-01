@@ -11,13 +11,24 @@ local random = require("../src/shared/sim/rng")
 arena.useMap("club")
 local SIDES = { "player", "bot" }
 
+-- As the network does it: everyone gets a copy of their own.
+local function sent(t: any): any
+	if type(t) ~= "table" then return t end
+	local out = {}
+	for k, v in t do out[k] = sent(v) end
+	return out
+end
+
 local function fight(seconds: number, delay: number, jitter: number, seed: number, seen)
 	local r = random(seed)
 	local h = host.new(seed, { "pistol" }, { mode = "match" })
 	local sides, toServer = {}, {}
-	for _, side in SIDES do h:join(side) end
 	for _, side in SIDES do
-		sides[side] = { predict = predict.new(side, state.pack(h.match)), list = {}, last = 0 }
+		h:join(side)
+		h.lag[side] = (delay * 2 + jitter) / 120
+	end
+	for _, side in SIDES do
+		sides[side] = { predict = predict.new(side, sent(state.pack(h.match))), list = {}, last = 0 }
 		toServer[side] = { last = 0, list = {} }
 	end
 	h:tell()
@@ -81,7 +92,7 @@ local function fight(seconds: number, delay: number, jitter: number, seed: numbe
 		if step % 4 == 0 then
 			for side, news in h:tell() do
 				for _, e in news.events do seen[e.type] = (seen[e.type] or 0) + 1 end
-				push(sides[side], table.clone(news), step)
+				push(sides[side], sent(news), step)
 			end
 		end
 	end
@@ -108,6 +119,29 @@ for _, net in { { "no delay", 0, 0 }, { "100 ms there and back", 6, 2 }, { "250 
 		end
 	end)
 end
+
+kit.test("with a slow connection there is as much more time to stop a tackle", function()
+	local tackle = require("../src/shared/sim/grapple/tackle")
+	local function late(lag: number?, press: number): boolean
+		local h = host.new(4, { "pistol" }, { mode = "practice" })
+		local m = h.match
+		m.player.pos, m.bot.pos = { x = 0, y = 0, z = 10 }, { x = 0, y = 0, z = 8.5 }
+		m.bot.lag = lag
+		local g = tackle.tieUp(m, m.player, m.bot, "takedown")
+		for step = 1, 120 do
+			local cmd = measure.emptyCommand() :: any
+			cmd.defend = step == math.floor(press * 120)
+			tackle.answerTackle(m.player, measure.emptyCommand())
+			tackle.answerTackle(m.bot, cmd)
+			tackle.stepGrapples(m, 1 / 120)
+			if g.decided then break end
+		end
+		return g.sprawled
+	end
+	assert(late(nil, 0.25) and not late(nil, 0.4), "the usual time changed")
+	assert(late(0.15, 0.4) and not late(0.15, 0.55), "no extra time")
+	assert(not late(5, 0.7), "too much extra time")
+end)
 
 kit.test("the fights had everything in them", function()
 	local list = {}

@@ -26,7 +26,7 @@ function host.new(seed: number, loadout: { string }, options)
 	local m = match.create(seed, loadout, options)
 	m.seed = seed
 	state.attach(m)
-	return setmetatable({ match = m, queues = {}, think = {}, sent = nil, news = {} }, host)
+	return setmetatable({ match = m, queues = {}, think = {}, lag = {}, sent = nil, news = {} }, host)
 end
 
 function host:join(side: string)
@@ -41,6 +41,7 @@ function host:step()
 	local m, wishes = self.match, {}
 	for _, f in m.fighters do
 		local line, think = self.queues[f.id], self.think[f.id]
+		f.lag = self.lag[f.id] -- seconds there and back, for the one being tackled
 		wishes[f.id] = if line then line:take() elseif think then think(f, m) else nil
 	end
 	table.clear(m.events)

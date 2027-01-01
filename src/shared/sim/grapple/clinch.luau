@@ -147,7 +147,8 @@ local function takeDown(match, g)
 	local C, T, a, b = Config.clinch, Config.tackle, g.a, g.b
 	if a.stamina < C.takedown then return match.emit({ type = "tooTired", id = a.id }) end
 	tire(a, C.takedown)
-	local time = T.sprawlWindow * C.takedownWindow * (0.4 + 0.6 * b.stamina / Config.stamina.max)
+	local time = T.sprawlWindow * C.takedownWindow * (0.4 + 0.6 * b.stamina / Config.stamina.max) + tackle().extra(b)
+	g.extra = if b.lag then tackle().extra(b) else nil
 	g.move, g.clock, g.began, g.decided, g.sprawled, g.headlock, g.landed = "takedown", START, START, false, false, false, false
 	g.window, g.full, g.clinch, g.wish = time, time, nil, {}
 	a.from, b.from = table.clone(a.pos), table.clone(b.pos)

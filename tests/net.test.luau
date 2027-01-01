@@ -47,6 +47,14 @@ kit.test("a command survives being sent, and junk does no harm", function()
 	end
 end)
 
+-- As the network does it: everyone gets a copy of their own.
+local function sent(t: any): any
+	if type(t) ~= "table" then return t end
+	local out = {}
+	for k, v in t do out[k] = sent(v) end
+	return out
+end
+
 -- delay: steps one way; jitter: up to this many more. Returns what each player saw compared with the truth.
 local function play(seconds: number, delay: number, jitter: number, seed: number)
 	local r = random(seed)
@@ -55,7 +63,7 @@ local function play(seconds: number, delay: number, jitter: number, seed: number
 	h:join("bot")
 	local sides, toServer = {}, {}
 	for _, side in { "player", "bot" } do
-		sides[side] = { predict = predict.new(side, state.pack(h.match)), inbox = {}, wish = measure.emptyCommand(), at = {}, last = 0 }
+		sides[side] = { predict = predict.new(side, sent(state.pack(h.match))), inbox = {}, wish = measure.emptyCommand(), at = {}, last = 0 }
 		toServer[side] = { last = 0, list = {} }
 	end
 	h:tell()
@@ -98,7 +106,7 @@ local function play(seconds: number, delay: number, jitter: number, seed: number
 			most = math.max(most, s.predict.replayed)
 		end
 		if step % 6 == 0 then
-			for side, news in h:tell() do push(sides[side], table.clone(news), step) end
+			for side, news in h:tell() do push(sides[side], sent(news), step) end
 		end
 	end
 	assert(far > seconds, `they walked only {far} m`)
