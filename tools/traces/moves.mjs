@@ -2,7 +2,7 @@
 // Moves for two are posed at moments halfway between the ones the exporter looked at.
 //   each pose is a string: 34 turns of 6 characters, then the hips' place, 3 for each number
 import { save } from '../trace.mjs';
-import { record, otherSide, difference, packTurn, word, HIPS, BONES, GRID, MIDDLE } from '../exportMoves.mjs';
+import { record, otherSide, difference, packTurn, word, HIPS, BONES, GRID, MIDDLE, PARENT, OFFSET } from '../exportMoves.mjs';
 const write = (f) => BONES.map((_, b) => packTurn(Array.from(f.subarray(b * 4, b * 4 + 4)))[0]).join('') + [0, 1, 2].map((i) => word(Math.round(f[HIPS + i] / GRID) + MIDDLE, 3)).join('');
 const poses = {}, mirrored = [], coarse = new Map(record(2));
 for (const [name, { length, people }] of record(4)) {
@@ -17,4 +17,6 @@ for (const [name, { length, people }] of record(4)) {
   for (let i of at) { while (i > 0 && i < n - 3 && (jumps(i) || !same(i))) i += 2; rows.push([+(i * length / n).toFixed(8), ...people.map((f) => write(f[i]))]); }
 }
 for (const { name, t, people } of otherSide()) mirrored.push([name, t, ...people.map(write)]);
-save('moves', { poses, mirrored });
+// Each bone's parent (0: none) and where it rests, seen from that: to find out where hands and feet are.
+const bones = BONES.map((_, i) => [PARENT[i] + 1, ...OFFSET[i].map((v) => +v.toFixed(6))]);
+save('moves', { poses, mirrored, bones });

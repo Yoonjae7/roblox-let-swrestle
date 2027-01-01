@@ -34,7 +34,7 @@ local function toward(a: number, b: number, most: number): number return a + mat
 local function wrap(a: number): number return math.atan2(math.sin(a), math.cos(a)) end
 
 -- Working poses, shared by everyone: nothing in them outlives a call.
-local A, B, C, D, E = read.pose(), read.pose(), read.pose(), read.pose(), read.pose()
+local A, B, C, D, E, F = read.pose(), read.pose(), read.pose(), read.pose(), read.pose(), read.pose()
 
 local function newClock() return { raw = 0, shown = 0 } end
 -- Runs along with a clock of the rules, without its stumbles. True when it began again.
@@ -66,6 +66,7 @@ end
 -- As if just put there: the next update shows the right pose at once.
 function poser.reset(p)
 	p.fresh = true
+	p.speed = 0
 	p.time, p.move, p.sprint, p.air, p.guard, p.daze, p.tired, p.reach = 0, 0, 0, 0, 0, 0, 0, 0
 	p.landed, p.hard, p.grounded, p.fell = 9, false, true, 0
 	p.out, p.drawing, p.drawn, p.reload, p.reloaded, p.reloadName, p.reached = 0, false, 9, 0, 0, "pistol_reload", 0
@@ -109,15 +110,28 @@ local function steps(p, family: string, into)
 	end
 end
 
+-- Slower than it was saved, a foot stays down longer: the legs of a slower way of going take over.
+local SLOW = { run_ = "pistol_aim_", pistol_run_ = "pistol_aim_", guard_ = "block_" }
+
 -- Standing and running of one kind together.
 local function onFeet(p, still: string, family: string, into)
 	if p.move < 0.99 then read.sample(read.open(still), 1, p.time, into) end
 	if p.move <= 0.01 then return end
+	steps(p, family, D)
+	local slow = SLOW[family]
+	if slow then
+		local fast, low = about[family .. "f"].speed, about[slow .. "f"].speed
+		local k = math.clamp((fast - p.speed) / (fast - low), 0, 1)
+		if k > 0.02 then
+			steps(p, slow, F)
+			read.layer(F, D, 1, F)
+			read.blend(D, F, k, D)
+		end
+	end
 	if p.move >= 0.99 then
-		steps(p, family, into)
+		read.copy(D, into)
 		return
 	end
-	steps(p, family, D)
 	read.blend(into, D, p.move, into)
 end
 
@@ -213,7 +227,9 @@ local function strikes(p, f, pose, dt: number)
 	else
 		p.strike.shown += dt
 	end
-	p.blowOn = toward(p.blowOn, if on then 1 else 0, dt / (if on then 0.05 else 0.2))
+	-- Hands that were down are where the strike needs them by the time it lands.
+	local arrive = if on and p.blow ~= "" then math.min(0.15, about[p.blow].stage.back - about[p.blow].stage.load) else 0.2
+	p.blowOn = toward(p.blowOn, if on then 1 else 0, dt / arrive)
 	if p.blowOn <= 0 or p.blow == "" then return end
 	local move, t, heavy = read.open(p.blow), p.strike.shown, p.blow .. "_heavy"
 	read.sample(move, 1, t, B, p.side)
@@ -397,6 +413,7 @@ local function alone(p, f, at, dt: number)
 	if p.fresh then start(p.stride, f.stride) elseif follow(p.stride, f.stride, dt * 3) then melt(p, 0.12) end
 	p.move = near(p.move, if f.grounded then math.clamp(speed / 2.4, 0, 1) else p.move, 14, dt)
 	if p.move < 0.01 and speed < 0.3 then p.move = 0 end
+	p.speed = near(p.speed, speed, 20, dt)
 	p.sprint = near(p.sprint, if f.sprinting and speed > Config.movement.runSpeed * 0.95 then 1 else 0, 9, dt)
 	p.air = near(p.air, if f.grounded then 0 else 1, if f.grounded then 22 else 15, dt)
 	if p.air < 0.005 then p.air = 0 end
@@ -613,11 +630,30 @@ local function together(p, f, g, dt: number)
 end
 
 -- ---- Every frame ----
+-- In a few moves of the web game a forearm or a foot flips round between two frames. Nothing may turn faster
+-- than its fastest real move, so that a flip becomes a quick roll.
+local MOST = math.rad(4000)
+local function limit(from: { number }, to: { number }, dt: number)
+	local most = MOST * dt
+	if most > 3 then return end
+	local cos = math.cos(most / 2)
+	for i = 5, #read.BONES * 4 - 3, 4 do
+		local ax, ay, az, aw, x, y, z, w = from[i], from[i + 1], from[i + 2], from[i + 3], to[i], to[i + 1], to[i + 2], to[i + 3]
+		local dot = ax * x + ay * y + az * z + aw * w
+		if math.abs(dot) >= cos then continue end
+		if dot < 0 then dot, x, y, z, w = -dot, -x, -y, -z, -w end
+		local half = math.acos(math.min(1, dot))
+		local s = math.sin(half)
+		local p, q = math.sin(half - most / 2) / s, math.sin(most / 2) / s
+		to[i], to[i + 1], to[i + 2], to[i + 3] = ax * p + x * q, ay * p + y * q, az * p + z * q, aw * p + w * q
+	end
+end
+
 local function one(p, f, g, at, dt: number)
 	p.id = f.id
 	if g and f.root then together(p, f, g, dt) else alone(p, f, at, dt) end
-	local r = p.root
-	if p.fresh then
+	local r, first = p.root, p.fresh
+	if first then
 		p.melted, p.fresh = 1, false
 	elseif p.melted < 1 then
 		-- The moment it changes still shows the old pose: the new one comes in from there.
@@ -630,6 +666,7 @@ local function one(p, f, g, at, dt: number)
 			p.work[read.MAGAZINE] = out
 		end
 	end
+	if not first then limit(p.turns, p.work, dt) end
 	read.copy(p.work, p.turns)
 	p.hips.x, p.hips.y, p.hips.z = p.turns[HX], p.turns[HY], p.turns[HZ]
 end

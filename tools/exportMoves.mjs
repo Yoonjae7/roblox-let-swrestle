@@ -436,7 +436,7 @@ export function unpack(text, u) {
   return pose;
 }
 
-const PARENT = BONES.map((b) => BONES.findIndex((p) => p.name === b.parent)), OFFSET = BONES.map((b) => (b.parent ? REST[b.name].clone().sub(REST[b.parent]).toArray() : [0, 0, 0]));
+export const PARENT = BONES.map((b) => BONES.findIndex((p) => p.name === b.parent)), OFFSET = BONES.map((b) => (b.parent ? REST[b.name].clone().sub(REST[b.parent]).toArray() : [0, 0, 0]));
 const times = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
 const spun = (q, v) => { const t = [2 * (q[1] * v[2] - q[2] * v[1]), 2 * (q[2] * v[0] - q[0] * v[2]), 2 * (q[0] * v[1] - q[1] * v[0])]; return [v[0] + q[3] * t[0] + q[1] * t[2] - q[2] * t[1], v[1] + q[3] * t[1] + q[2] * t[0] - q[0] * t[2], v[2] + q[3] * t[2] + q[0] * t[1] - q[1] * t[0]]; };
 /** Where every joint is, in the fighter's own space. */

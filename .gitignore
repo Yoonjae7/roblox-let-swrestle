@@ -3,3 +3,4 @@ shots/
 *.rbxlx.lock
 tools/luau/
 build/
+tests/.*.luau

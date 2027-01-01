@@ -12,7 +12,8 @@ const LIMIT = 199999; // characters in one script
 let id = 0, scripts = 0;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const item = (cls, name, props = '', kids = '') => `<Item class="${cls}" referent="R${id++}"><Properties><string name="Name">${esc(name)}</string>${props}</Properties>${kids}</Item>\n`;
-const source = (text) => `<ProtectedString name="Source"><![CDATA[${text.replaceAll(']]>', ']]]]><![CDATA[>')}]]></ProtectedString>`;
+// Studio doesn't read a CDATA block that is cut in two, and the moves can hold its end mark.
+const source = (text) => `<ProtectedString name="Source">${esc(text)}</ProtectedString>`;
 
 function tree(dir) {
   if (!fs.existsSync(dir)) return '';
