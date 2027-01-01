@@ -16,9 +16,9 @@ return {
 	perMetre = 0.06,
 	volumeVary = 0.1,
 	sheets = {
-		guns = { file = "assets/sounds/sheets/guns.ogg", seconds = 78.48, hash = "0c5a5c9a1be1fddf", id = "" },
-		body = { file = "assets/sounds/sheets/body.ogg", seconds = 59.01, hash = "5edd0df3ce21f6c3", id = "" },
-		world = { file = "assets/sounds/sheets/world.ogg", seconds = 28.45, hash = "97cfdfbc263ff654", id = "" },
+		guns = { file = "assets/sounds/sheets/guns.ogg", seconds = 78.48, hash = "0c5a5c9a1be1fddf", id = "92518566197462" },
+		body = { file = "assets/sounds/sheets/body.ogg", seconds = 59.01, hash = "5edd0df3ce21f6c3", id = "118205790989364" },
+		world = { file = "assets/sounds/sheets/world.ogg", seconds = 28.45, hash = "97cfdfbc263ff654", id = "83797612212850" },
 	},
 	files = {
 		["pistol.catch"] = { { sheet = "guns", from = 0.5, seconds = 0.396 }, { sheet = "guns", from = 1.3, seconds = 0.199 } },

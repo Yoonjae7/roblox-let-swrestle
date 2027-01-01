@@ -32,8 +32,8 @@ in a street fight. New: the lobby (`src/shared/lobby.luau`, `src/server/lobby.lu
 street once more, 4000 studs away from the fights, for walking around as your own Roblox avatar. Fighters wear the
 avatar's hair, hats and skin colour (`src/client/look/avatar.luau`).
 
-1. Sounds: the user opens the published game in Studio and shares `assets/sounds/sheets` (Assistant settings, MCP
-   Permissions, Local file access). Upload the three files, then `node tools/soundIds.mjs guns=<id> body=<id> world=<id>`.
+1. Sounds: done. The three sheets were uploaded on 2027-01-02 and play in Studio; Roblox was still reviewing them.
+   The user hasn't judged them by ear yet.
 2. `node tools/place.mjs build/new.rbxlx`, and the user publishes it over the live game "Let's Wrestle"
    (place 111323375921837, universe 10798526236).
 3. Not tried yet: two real players (asking for a fight, online play), the picture memory of the published game (the
