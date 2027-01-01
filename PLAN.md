@@ -27,6 +27,9 @@ Why not Roblox's own server authority: it wants the whole state of the match in 
 - **Strong swearing** is only allowed in 18+ games there, so the talk lines need clean versions.
 
 ## Next
+
+**Published on 2027-01-02:** the new version (lobby, all guns, maps, sounds) is live over the old one, and Roblox approved all three
+sound sheets. Not yet seen: the live game itself (picture memory) and two real players. Live server size is 50; the place file asks for 12.
 On 2027-01-02 the new version ran in Studio: four guns, three maps, menu, talk, no errors, 60 fps in the lobby and
 in a street fight. New: the lobby (`src/shared/lobby.luau`, `src/server/lobby.luau`, `src/client/lobbyView.luau`), the
 street once more, 4000 studs away from the fights, for walking around as your own Roblox avatar. Fighters wear the
