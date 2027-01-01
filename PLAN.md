@@ -3,18 +3,22 @@
 The web game next door (`../Let's Wrestle`) stays as it is. Its `DESIGN.md` holds the design; this file only says what is different here.
 
 ## First version
-One small map, the pistol (Rook), punches with a block, and one takedown with its sprawl. Two real players, online, 1v1. If that feels good, the rest follows. PC first.
+The yard, the pistol (Rook), all punches, kicks and blocks, and the wrestling. Two real players online, 1v1, best of five; a side nobody plays is taken by the computer. PC first.
 
-## What carries over
-| Part | How | State |
+## How it is built
+| Part | Where | How |
 |---|---|---|
-| 5 fighters: shape, paint, bones | `tools/export.mjs` writes files Studio can import | Exported, checked in a plain viewer. Not yet in Roblox |
-| 4 guns, moving parts apart | same tool | Exported, checked in a plain viewer. Not yet in Roblox |
-| Wrestling moves | same tool, saved as bone movements | Takedown, sprawl and shoulder throw exported. The rest use the same way |
-| Numbers (speeds, damage, timing) | copied from `src/config/` and each gun's `settings.js` | To do |
-| Rules (`src/sim/`) | rewritten in Luau, one file at a time, checked against the web game | To do |
-| Sounds (all CC0) | uploaded to Roblox | To do |
-| Maps, menus, effects, first-person hands | rebuilt in Roblox | To do |
+| Rules | `src/shared/sim/` | The web game's rules in Luau, file by file. `tests/` compares them with recordings of the real web game |
+| Online | `src/shared/net/`, `src/server/` | The server plays the real match 120 times a second. Each player's own game plays ahead with the same rules, and every 1/30 s starts again from the server's word (`predict.luau`) |
+| Models and pictures | `assets/` to `src/shared/models/` with `tools/pack.mjs` | Packed as text in scripts and built when the game starts (`look/build.luau`), so nothing has to be uploaded |
+| Body moves | `src/shared/moves/` with `tools/exportMoves.mjs` | Recorded from the web game, put on the bones each frame (`look/fighters.luau`) |
+| Your own hands | `src/shared/firstPerson/` with `tools/exportFirstPerson.mjs` | The same way |
+| The yard | `assets/map/`, `src/shared/mapLook.luau` | The web game's light is painted into the pictures, which shine by themselves |
+| Sounds | `assets/sounds/`, `src/shared/soundList.luau` | Have to be uploaded to Roblox first (the .wav files). Then put each id in the list; until then the game is silent |
+
+Why not Roblox's own server authority: it wants the whole state of the match in attributes, and a wrestling match is far too big for that.
+
+`node tools/place.mjs` puts everything into `LetsWrestle.rbxlx`, the file to open in Studio. The files here are the real ones: changes made in Studio are lost the next time it is built.
 
 ## What will differ
 - **Light.** The web game lights every painted pixel by itself with its own shaders. Roblox doesn't allow own shaders, so its light is smoother.
@@ -22,14 +26,10 @@ One small map, the pistol (Rook), punches with a block, and one takedown with it
 - **Online delay.** Each player sees the other a moment late. Punches, parries and sprawls need wider timing than against a computer opponent.
 - **Strong swearing** is only allowed in 18+ games there, so the talk lines need clean versions.
 
-## Build order
-1. **Look test:** one fighter and the pistol in Studio, with sharp pixels (`SurfaceAppearance.ResampleMode = Pixelated`). Compare with the web game. Stop and rethink if it looks wrong.
-2. **Movement:** run, sprint, jump, slide with the web game's numbers.
-3. **Takedown between two players**, with the sprawl. The hardest part, so it comes early. Try Roblox's server authority (the server decides, each player's own screen guesses ahead); if it isn't good enough, the server plays the move and both screens follow.
-4. **Pistol:** shoot, reload, aim, shield and health.
-5. **Punches and block.**
-6. **Round and match:** first to 3, a simple menu, sounds.
-7. Play it with a friend, then decide what comes next.
+## Next
+1. Play it with a friend, and widen the timing of parries and sprawls if they feel unfair with delay.
+2. Upload the sounds and judge them.
+3. The other three guns, the other maps, a menu, phones.
 
 ## Only the user can do
-Sign in to Roblox Studio, the age check, and pressing Publish.
+Sign in to Roblox Studio, the age check, turning on "Allow Mesh / Image APIs" (Experience Settings, Security; without it a published game shows no models), and pressing Publish.

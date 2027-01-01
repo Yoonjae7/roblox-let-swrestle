@@ -89,6 +89,7 @@ return {
 				cover = 0.25,
 				neck = 0.05,
 			},
+			fetchOrder = { "smg" },
 		},
 		normal = {
 			name = "Flint",
@@ -159,6 +160,7 @@ return {
 				cover = 0.45,
 				neck = 0.2,
 			},
+			fetchOrder = { "smg", "rifle" },
 		},
 		hard = {
 			name = "Slab",
@@ -229,6 +231,7 @@ return {
 				cover = 0.55,
 				neck = 0.35,
 			},
+			fetchOrder = { "rifle", "smg" },
 		},
 	},
 	table = { "pistol", "smg", "rifle", "sniper" },

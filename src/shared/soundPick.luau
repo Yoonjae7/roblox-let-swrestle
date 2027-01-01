@@ -19,7 +19,7 @@ function pick.event(e): string?
 			return if t ~= "healthHit" then t elseif e.headshot then "headshot" else "bodyHit"
 		end
 		local name = if t == "shieldHit" then "fistOnShield" elseif t == "shieldBreak" then "fistBreaksShield" else "fistOnHealth"
-		return if e.body and t ~= "shieldBreak" then name .. "Body" else name
+		return if e.part == "body" and t ~= "shieldBreak" then name .. "Body" else name
 	elseif t == "punch" then
 		return if e.name == "jab" or e.name == "cross" then e.name else "hook"
 	elseif t == "footstep" then

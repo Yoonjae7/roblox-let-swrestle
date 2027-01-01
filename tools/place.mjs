@@ -33,7 +33,7 @@ ${item('ReplicatedStorage', 'ReplicatedStorage', '', item('Folder', 'Shared', ''
 ${item('ServerScriptService', 'ServerScriptService', '', item('Folder', 'Server', '', src('server')))}
 ${item('StarterPlayer', 'StarterPlayer', '', item('StarterPlayerScripts', 'StarterPlayerScripts', '', item('Folder', 'Client', '', src('client'))))}
 ${item('Players', 'Players', bool('CharacterAutoLoads', false))}
-${item('Lighting', 'Lighting')}
+${item('Lighting', 'Lighting', `<token name="LightingStyle">0</token>${float('Brightness', 0)}${float('ClockTime', 0)}<Color3 name="Ambient"><R>0</R><G>0</G><B>0</B></Color3><Color3 name="OutdoorAmbient"><R>0</R><G>0</G><B>0</B></Color3>`)}
 </roblox>
 `);
 console.log(`${path.basename(out)}: ${scripts} scripts, ${Math.round(fs.statSync(out).size / 1024)} KB`);

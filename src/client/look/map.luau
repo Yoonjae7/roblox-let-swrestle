@@ -97,8 +97,31 @@ function map.light(folder: Instance)
 		light.Parent = holder(place(l.at), if l.fire then "Fire" else "Small")
 		if l.fire then table.insert(flickering, light) end
 	end
+	-- The cold edge on the fighters, from the dock.
+	local cold = Instance.new("SpotLight")
+	cold.Face, cold.Angle, cold.Range = Enum.NormalId.Front, 120, 60
+	cold.Color, cold.Brightness, cold.Shadows = colour(LOOK.cold.colour), map.COLD, false
+	local dock = holder(place(LOOK.cold.at), "Cold")
+	dock.CFrame = CFrame.lookAt(place(LOOK.cold.at), place(LOOK.cold.to))
+	cold.Parent = dock
+	-- Haze under the floodlights.
+	for _, s in LOOK.shafts do
+		local ends = {}
+		for i, at in { s.from, s.to } do
+			local a = Instance.new("Attachment")
+			a.Parent = holder(place(at), "Shaft")
+			ends[i] = a
+		end
+		local beam = Instance.new("Beam")
+		beam.Attachment0, beam.Attachment1 = ends[1], ends[2]
+		beam.Width0, beam.Width1 = s.widthFrom * STUDS, s.widthTo * STUDS
+		beam.Color = ColorSequence.new(colour(LOOK.shaft.colour))
+		beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, map.HAZE), NumberSequenceKeypoint.new(1, 1) })
+		beam.LightEmission, beam.LightInfluence, beam.FaceCamera, beam.Segments = 1, 0, true, 1
+		beam.Parent = ends[1].Parent
+	end
 end
-map.LAMP, map.SMALL = 6, 0.8
+map.LAMP, map.SMALL, map.COLD, map.HAZE = 6, 0.8, 2, 0.88
 
 -- Louder crowd: 0 to 1, by what just happened.
 function map.cheer(e)

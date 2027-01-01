@@ -362,12 +362,12 @@ local function buildGun(root: Instance)
 		fillKeys(r, words.FISTS[i], DIM)
 		line -= 3 * px
 	end
-	-- With a gun up there is only one line here, so everything sits lower.
+	-- With a gun up there is at most one line here, so everything sits lower.
 	local function lines(y: number): (number, number, number)
 		local weapon = y - letters.ROWS * px - u(6)
 		return weapon, weapon - u(10) - letters.ROWS * dots(5), y
 	end
-	ui.up, ui.low = { lines(line) }, { lines(H - u(28) - letters.ROWS * px) }
+	ui.up, ui.low, ui.one = { lines(line) }, { lines(H - u(28) - letters.ROWS * px) }, { lines(H - u(22)) }
 	ui.ammo = word(ui.gun, 0, 0, dots(5), TAPE, "r")
 	ui.spare = word(ui.gun, W - u(36), 0, dots(2), DIM, "r")
 	ui.weapon = word(ui.gun, W - u(36), 0, px, TAPE, "r")
@@ -555,7 +555,7 @@ local function updateGun(p)
 	local w, fists = p.weapon, p.holstered or not p.weapon
 	show(ui.gun, not p.grapple)
 	show(ui.fists, fists)
-	local at = if fists then ui.up else ui.low
+	local at = if fists then ui.up elseif #p.guns > 1 then ui.low else ui.one
 	local ammo, spare, low = words.ammo(p)
 	move(ui.weapon, W - u(36), at[1])
 	write(ui.weapon, words.weapon(p))

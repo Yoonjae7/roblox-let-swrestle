@@ -5,7 +5,7 @@ local LIST = require("../src/shared/soundList") :: any
 kit.test("every event that should be heard has an entry in the list", function()
 	local heard = {
 		{ type = "shot" }, { type = "dryFire" }, { type = "magOut" }, { type = "punch", name = "jab" }, { type = "punch", name = "uppercut" }, { type = "kick" },
-		{ type = "shieldHit" }, { type = "healthHit" }, { type = "healthHit", headshot = true }, { type = "healthHit", punch = true, body = true }, { type = "shieldBreak", punch = true },
+		{ type = "shieldHit" }, { type = "healthHit" }, { type = "healthHit", headshot = true }, { type = "healthHit", punch = "jab", part = "body" }, { type = "shieldBreak", punch = true },
 		{ type = "footstep", surface = "concrete" }, { type = "footstep", surface = "mud", quiet = true }, { type = "footstep", surface = "canvas" }, { type = "land", surface = "mud" },
 		{ type = "slam" }, { type = "gunLand", hard = true }, { type = "gunLand", hard = false }, { type = "impact", material = "metal" }, { type = "impact", material = "wood" }, { type = "impact", material = "brick" },
 	}
