@@ -7,6 +7,8 @@ local moves = require(Shared.moves.index)
 local read = require(Shared.moves.read)
 local poser = require(Shared.moves.poser)
 local build = require(script.Parent.build)
+local arena = require(Shared.sim.world.arena)
+local collision = require(Shared.sim.world.collision)
 
 local fighters = {}
 
@@ -42,6 +44,20 @@ local function gunFor(name: string, parent: Instance)
 	return { parts = parts, front = front, shown = true }
 end
 
+-- A dark spot on the floor: real shadows don't show on a yard that shines by itself.
+local function shadow(parent: Instance): { Part }
+	local rings = {}
+	for i, wide in { 1.05, 0.7 } do
+		local p = Instance.new("Part")
+		p.Name, p.Shape, p.Size = "Shadow", Enum.PartType.Cylinder, Vector3.new(0.02, wide * STUDS, wide * STUDS)
+		p.Color, p.Material, p.Transparency = Color3.fromRGB(12, 8, 20), Enum.Material.SmoothPlastic, 0.62
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Parent = parent
+		rings[i] = p
+	end
+	return rings
+end
+
 -- The same gun on its side, turning round its own middle, as the web game lays it down.
 local function lyingGun(name: string, parent: Instance)
 	local g: any = gunFor(name, parent)
@@ -63,7 +79,7 @@ function fighters.build(world: Instance)
 	for id, look in LOOKS do
 		local folder = Instance.new("Folder")
 		folder.Name = id
-		local body = { parts = {}, folder = folder, pose = poser.new(), gun = gunFor("pistol", folder), hidden = false, root = CFrame.identity, muzzle = Vector3.zero }
+		local body = { parts = {}, folder = folder, pose = poser.new(), gun = gunFor("pistol", folder), hidden = false, shadow = shadow(folder), root = CFrame.identity, muzzle = Vector3.zero }
 		for _, n in build.open(look).nodes do
 			for _, piece in n.pieces do
 				local part = piece.part:Clone()
@@ -133,6 +149,13 @@ function fighters.update(dt: number, m, places, me: string, close: boolean)
 		local root = CFrame.new(r.x * STUDS, r.y * STUDS, r.z * STUDS) * CFrame.Angles(0, r.yaw, 0)
 		b.root = root
 		hide(b, id == me and close)
+		local hips = root * Vector3.new(h.x * STUDS, h.y * STUDS, h.z * STUDS) / STUDS
+		local floor = collision.findGround({ x = hips.X, y = math.max(0, r.y), z = hips.Z }, 0.1, arena.current.boxes, 0.3).height
+		local high = math.clamp((hips.Y - floor - 0.95) / 1.5, 0, 1) -- fainter under a jump
+		for i, ring in b.shadow do
+			ring.Transparency = 0.62 + 0.3 * high
+			ring.CFrame = CFrame.new(hips.X * STUDS, (floor + 0.008 + i * 0.006) * STUDS, hips.Z * STUDS) * CFrame.Angles(0, 0, math.pi / 2)
+		end
 		for _, p in b.parts do
 			p.part.CFrame = root * p.middle
 			for i, bone in p.bones do

@@ -18,25 +18,13 @@ local function place(p): Vector3
 	return Vector3.new(p.x, p.y, p.z) * STUDS
 end
 
--- A white picture: "all of it shines".
-local white: Content? = nil
-local function allOfIt(): Content?
-	if not white then
-		local image = AssetService:CreateEditableImage({ Size = Vector2.new(4, 4) })
-		if not image then return nil end
-		image:DrawRectangle(Vector2.zero, image.Size, Color3.new(1, 1, 1), 0, Enum.ImageCombineType.Overwrite)
-		white = Content.fromObject(image)
-	end
-	return white
-end
-
 local skins: { [string]: SurfaceAppearance } = {}
 local function skin(picture: string, clear: boolean): SurfaceAppearance
 	local id = `{picture}{clear}`
 	if not skins[id] then
 		local colours = build.picture(`yard-{picture}`)
 		-- Out of memory: a plain dark surface instead of a shining white one.
-		local s = if colours then AssetService:CreateSurfaceAppearanceAsync({ ColorMap = colours, EmissiveMask = allOfIt() } :: any) else Instance.new("SurfaceAppearance")
+		local s = if colours then AssetService:CreateSurfaceAppearanceAsync({ ColorMap = colours, EmissiveMask = build.shining(if clear then `yard-{picture}` else nil) } :: any) else Instance.new("SurfaceAppearance")
 		s.ResampleMode = Enum.ResamplerMode.Pixelated
 		s.AlphaMode = if clear then Enum.AlphaMode.Transparency else Enum.AlphaMode.Overlay
 		s.EmissiveStrength = map.SHINE
@@ -45,8 +33,10 @@ local function skin(picture: string, clear: boolean): SurfaceAppearance
 	return skins[id]:Clone()
 end
 
-map.SHINE = 1
+map.SHINE = 0.82
 
+-- Roblox draws see-through pixels only on a part that is a little see-through itself.
+local SHOWN = 0.02
 local fires, calm, cheering, flickering = {}, {}, {}, {}
 
 function map.build(parent: Instance)
@@ -59,6 +49,7 @@ function map.build(parent: Instance)
 				part.Name = piece.name
 				part.CFrame = node.rest * CFrame.new(p.middle)
 				part.CastShadow = false
+				if piece.clear then part.Transparency = SHOWN end
 				skin(piece.picture, piece.clear).Parent = part
 				part.Parent = folder
 				if piece.frame then fires[piece.frame] = part end
@@ -124,7 +115,7 @@ function map.light(folder: Instance)
 		beam.Parent = ends[1].Parent
 	end
 end
-map.LAMP, map.SMALL, map.COLD, map.HAZE = 6, 0.8, 2, 0.88
+map.LAMP, map.SMALL, map.COLD, map.HAZE = 0.5, 0.2, 0.4, 0.92
 
 -- Louder crowd: 0 to 1, by what just happened.
 function map.cheer(e)
@@ -136,10 +127,10 @@ function map.update(dt: number)
 	clock += dt
 	map.excitement *= math.exp(-dt / LOOK.cheer.fade / 2)
 	local now = math.floor(clock * LOOK.fire.perSecond) % LOOK.fire.frames + 1
-	for i, part in fires do part.Transparency = if i == now then 0 else 1 end
+	for i, part in fires do part.Transparency = if i == now then SHOWN else 1 end
 	local up = math.max(LOOK.cheer.rest, map.excitement) > 0.3 and math.floor(clock * 7) % 2 == 0
-	for _, part in calm do part.Transparency = if up then 1 else 0 end
-	for _, part in cheering do part.Transparency = if up then 0 else 1 end
+	for _, part in calm do part.Transparency = if up then 1 else SHOWN end
+	for _, part in cheering do part.Transparency = if up then SHOWN else 1 end
 	flicker -= dt
 	if flicker <= 0 then
 		flicker = 1 / LOOK.flicker.perSecond

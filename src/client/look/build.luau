@@ -50,14 +50,45 @@ function build.picture(name: string): Content?
 	return pictures[name] or nil
 end
 
+-- Which pixels shine by themselves: all of them, or with a name only those of that picture you can't see through.
+local masks: { [string]: Content | false } = {}
+function build.shining(name: string?): Content?
+	local key = name or ""
+	if masks[key] == nil then
+		masks[key] = false
+		local size, pixels = Vector2.new(4, 4), nil
+		if name then
+			local about, bytes = open(name)
+			size, pixels = Vector2.new(about.width, about.height), bytes
+		end
+		local count = size.X * size.Y
+		local white = buffer.create(count * 4)
+		for i = 0, count - 1 do
+			local a = if pixels then buffer.readu8(pixels, i * 4 + 3) else 255
+			buffer.writeu32(white, i * 4, 0xff000000 + a * 0x10101)
+		end
+		local image = AssetService:CreateEditableImage({ Size = size })
+		if image then
+			image:WritePixelsBuffer(Vector2.zero, size, white)
+			masks[key] = Content.fromObject(image)
+		end
+	end
+	return masks[key] or nil
+end
+
+-- The light that comes from everywhere. The map has it painted on, so only fighters, hands and guns get it.
+build.FILL, build.FILL_COLOUR = 0.58, Color3.new(0.95, 0.95, 1)
+
 local skins: { [string]: SurfaceAppearance } = {}
 -- Colour and roughness together, with square pixels up close.
 function build.skin(name: string): SurfaceAppearance
 	if not skins[name] then
 		local maps: any = { ColorMap = build.picture(`{name}-colour`) or build.picture(name) }
 		maps.RoughnessMap = build.picture(`{name}-rough`)
+		if maps.ColorMap then maps.EmissiveMask = build.shining() end
 		local skin = if next(maps) then AssetService:CreateSurfaceAppearanceAsync(maps) else Instance.new("SurfaceAppearance")
 		skin.ResampleMode = Enum.ResamplerMode.Pixelated
+		skin.EmissiveStrength, skin.EmissiveTint = build.FILL, build.FILL_COLOUR
 		skins[name] = skin
 	end
 	return skins[name]:Clone()

@@ -16162,14 +16162,45 @@ function build.picture(name: string): Content?
 	return pictures[name] or nil
 end
 
+-- Which pixels shine by themselves: all of them, or with a name only those of that picture you can't see through.
+local masks: { [string]: Content | false } = {}
+function build.shining(name: string?): Content?
+	local key = name or &quot;&quot;
+	if masks[key] == nil then
+		masks[key] = false
+		local size, pixels = Vector2.new(4, 4), nil
+		if name then
+			local about, bytes = open(name)
+			size, pixels = Vector2.new(about.width, about.height), bytes
+		end
+		local count = size.X * size.Y
+		local white = buffer.create(count * 4)
+		for i = 0, count - 1 do
+			local a = if pixels then buffer.readu8(pixels, i * 4 + 3) else 255
+			buffer.writeu32(white, i * 4, 0xff000000 + a * 0x10101)
+		end
+		local image = AssetService:CreateEditableImage({ Size = size })
+		if image then
+			image:WritePixelsBuffer(Vector2.zero, size, white)
+			masks[key] = Content.fromObject(image)
+		end
+	end
+	return masks[key] or nil
+end
+
+-- The light that comes from everywhere. The map has it painted on, so only fighters, hands and guns get it.
+build.FILL, build.FILL_COLOUR = 0.58, Color3.new(0.95, 0.95, 1)
+
 local skins: { [string]: SurfaceAppearance } = {}
 -- Colour and roughness together, with square pixels up close.
 function build.skin(name: string): SurfaceAppearance
 	if not skins[name] then
 		local maps: any = { ColorMap = build.picture(`{name}-colour`) or build.picture(name) }
 		maps.RoughnessMap = build.picture(`{name}-rough`)
+		if maps.ColorMap then maps.EmissiveMask = build.shining() end
 		local skin = if next(maps) then AssetService:CreateSurfaceAppearanceAsync(maps) else Instance.new(&quot;SurfaceAppearance&quot;)
 		skin.ResampleMode = Enum.ResamplerMode.Pixelated
+		skin.EmissiveStrength, skin.EmissiveTint = build.FILL, build.FILL_COLOUR
 		skins[name] = skin
 	end
 	return skins[name]:Clone()
@@ -17128,6 +17159,8 @@ local moves = require(Shared.moves.index)
 local read = require(Shared.moves.read)
 local poser = require(Shared.moves.poser)
 local build = require(script.Parent.build)
+local arena = require(Shared.sim.world.arena)
+local collision = require(Shared.sim.world.collision)
 
 local fighters = {}
 
@@ -17163,6 +17196,20 @@ local function gunFor(name: string, parent: Instance)
 	return { parts = parts, front = front, shown = true }
 end
 
+-- A dark spot on the floor: real shadows don't show on a yard that shines by itself.
+local function shadow(parent: Instance): { Part }
+	local rings = {}
+	for i, wide in { 1.05, 0.7 } do
+		local p = Instance.new(&quot;Part&quot;)
+		p.Name, p.Shape, p.Size = &quot;Shadow&quot;, Enum.PartType.Cylinder, Vector3.new(0.02, wide * STUDS, wide * STUDS)
+		p.Color, p.Material, p.Transparency = Color3.fromRGB(12, 8, 20), Enum.Material.SmoothPlastic, 0.62
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Parent = parent
+		rings[i] = p
+	end
+	return rings
+end
+
 -- The same gun on its side, turning round its own middle, as the web game lays it down.
 local function lyingGun(name: string, parent: Instance)
 	local g: any = gunFor(name, parent)
@@ -17184,7 +17231,7 @@ function fighters.build(world: Instance)
 	for id, look in LOOKS do
 		local folder = Instance.new(&quot;Folder&quot;)
 		folder.Name = id
-		local body = { parts = {}, folder = folder, pose = poser.new(), gun = gunFor(&quot;pistol&quot;, folder), hidden = false, root = CFrame.identity, muzzle = Vector3.zero }
+		local body = { parts = {}, folder = folder, pose = poser.new(), gun = gunFor(&quot;pistol&quot;, folder), hidden = false, shadow = shadow(folder), root = CFrame.identity, muzzle = Vector3.zero }
 		for _, n in build.open(look).nodes do
 			for _, piece in n.pieces do
 				local part = piece.part:Clone()
@@ -17254,6 +17301,13 @@ function fighters.update(dt: number, m, places, me: string, close: boolean)
 		local root = CFrame.new(r.x * STUDS, r.y * STUDS, r.z * STUDS) * CFrame.Angles(0, r.yaw, 0)
 		b.root = root
 		hide(b, id == me and close)
+		local hips = root * Vector3.new(h.x * STUDS, h.y * STUDS, h.z * STUDS) / STUDS
+		local floor = collision.findGround({ x = hips.X, y = math.max(0, r.y), z = hips.Z }, 0.1, arena.current.boxes, 0.3).height
+		local high = math.clamp((hips.Y - floor - 0.95) / 1.5, 0, 1) -- fainter under a jump
+		for i, ring in b.shadow do
+			ring.Transparency = 0.62 + 0.3 * high
+			ring.CFrame = CFrame.new(hips.X * STUDS, (floor + 0.008 + i * 0.006) * STUDS, hips.Z * STUDS) * CFrame.Angles(0, 0, math.pi / 2)
+		end
 		for _, p in b.parts do
 			p.part.CFrame = root * p.middle
 			for i, bone in p.bones do
@@ -17494,25 +17548,13 @@ local function place(p): Vector3
 	return Vector3.new(p.x, p.y, p.z) * STUDS
 end
 
--- A white picture: &quot;all of it shines&quot;.
-local white: Content? = nil
-local function allOfIt(): Content?
-	if not white then
-		local image = AssetService:CreateEditableImage({ Size = Vector2.new(4, 4) })
-		if not image then return nil end
-		image:DrawRectangle(Vector2.zero, image.Size, Color3.new(1, 1, 1), 0, Enum.ImageCombineType.Overwrite)
-		white = Content.fromObject(image)
-	end
-	return white
-end
-
 local skins: { [string]: SurfaceAppearance } = {}
 local function skin(picture: string, clear: boolean): SurfaceAppearance
 	local id = `{picture}{clear}`
 	if not skins[id] then
 		local colours = build.picture(`yard-{picture}`)
 		-- Out of memory: a plain dark surface instead of a shining white one.
-		local s = if colours then AssetService:CreateSurfaceAppearanceAsync({ ColorMap = colours, EmissiveMask = allOfIt() } :: any) else Instance.new(&quot;SurfaceAppearance&quot;)
+		local s = if colours then AssetService:CreateSurfaceAppearanceAsync({ ColorMap = colours, EmissiveMask = build.shining(if clear then `yard-{picture}` else nil) } :: any) else Instance.new(&quot;SurfaceAppearance&quot;)
 		s.ResampleMode = Enum.ResamplerMode.Pixelated
 		s.AlphaMode = if clear then Enum.AlphaMode.Transparency else Enum.AlphaMode.Overlay
 		s.EmissiveStrength = map.SHINE
@@ -17521,8 +17563,10 @@ local function skin(picture: string, clear: boolean): SurfaceAppearance
 	return skins[id]:Clone()
 end
 
-map.SHINE = 1
+map.SHINE = 0.82
 
+-- Roblox draws see-through pixels only on a part that is a little see-through itself.
+local SHOWN = 0.02
 local fires, calm, cheering, flickering = {}, {}, {}, {}
 
 function map.build(parent: Instance)
@@ -17535,6 +17579,7 @@ function map.build(parent: Instance)
 				part.Name = piece.name
 				part.CFrame = node.rest * CFrame.new(p.middle)
 				part.CastShadow = false
+				if piece.clear then part.Transparency = SHOWN end
 				skin(piece.picture, piece.clear).Parent = part
 				part.Parent = folder
 				if piece.frame then fires[piece.frame] = part end
@@ -17600,7 +17645,7 @@ function map.light(folder: Instance)
 		beam.Parent = ends[1].Parent
 	end
 end
-map.LAMP, map.SMALL, map.COLD, map.HAZE = 6, 0.8, 2, 0.88
+map.LAMP, map.SMALL, map.COLD, map.HAZE = 0.5, 0.2, 0.4, 0.92
 
 -- Louder crowd: 0 to 1, by what just happened.
 function map.cheer(e)
@@ -17612,10 +17657,10 @@ function map.update(dt: number)
 	clock += dt
 	map.excitement *= math.exp(-dt / LOOK.cheer.fade / 2)
 	local now = math.floor(clock * LOOK.fire.perSecond) % LOOK.fire.frames + 1
-	for i, part in fires do part.Transparency = if i == now then 0 else 1 end
+	for i, part in fires do part.Transparency = if i == now then SHOWN else 1 end
 	local up = math.max(LOOK.cheer.rest, map.excitement) &gt; 0.3 and math.floor(clock * 7) % 2 == 0
-	for _, part in calm do part.Transparency = if up then 1 else 0 end
-	for _, part in cheering do part.Transparency = if up then 0 else 1 end
+	for _, part in calm do part.Transparency = if up then 1 else SHOWN end
+	for _, part in cheering do part.Transparency = if up then SHOWN else 1 end
 	flicker -= dt
 	if flicker &lt;= 0 then
 		flicker = 1 / LOOK.flicker.perSecond
