@@ -16,6 +16,7 @@ local hands = require(Shared.sim.combat.hands)
 local camera = require(script.Parent.camera)
 local hud = require(script.Parent.hud)
 local input = require(script.Parent.input)
+local sound = require(script.Parent.sound)
 local effects = require(script.Parent.look.effects)
 local fighters = require(script.Parent.look.fighters)
 local firstPerson = require(script.Parent.look.firstPerson)
@@ -39,6 +40,7 @@ map.build(world)
 fighters.build(world)
 firstPerson.build(world)
 effects.start(world)
+sound.start()
 
 local now_: any = nil -- the match as predicted, see net/predict
 local me, other = "player", "bot"
@@ -47,7 +49,7 @@ local places: { [string]: any } = { player = { x = 0, y = 0, z = 0 }, bot = { x 
 local phase, waiting, unsent, firstUnsent = 0, 0, {}, 0
 
 local function freshStart()
-	input.yaw, input.pitch, input.dx, input.dy = arena.spawns[me].yaw, 0, 0, 0
+	input.yaw, input.pitch, input.dx, input.dy = arena.current.spawns[me].yaw, 0, 0, 0
 	input.clear()
 	camera.reset()
 	fighters.reset()
@@ -64,6 +66,7 @@ local function react(e)
 	firstPerson.handle(e, me)
 	hud.handle(e, m, me)
 	effects.handle(e, m)
+	sound.handle(e, m, me)
 	if e.type == "shot" then
 		local from = if e.id == me and camera.third < 0.5 then firstPerson.muzzle() else fighters.muzzle(e.id)
 		effects.shot(from, e.dir, e.bullet and math.sqrt(e.bullet.vel.x ^ 2 + e.bullet.vel.y ^ 2 + e.bullet.vel.z ^ 2) or 300)
@@ -163,6 +166,7 @@ local function frame(dt: number)
 	safely("fighters", fighters.update, dt, m, places, me, camera.distance < 0.75)
 	safely("hands", firstPerson.update, dt, p, view, input.dx, input.dy, phase, m.time, camera.third)
 	safely("map", map.update, dt)
+	sound.inspect(firstPerson.inspecting())
 	safely("effects", effects.update, dt, view)
 	safely("hud", hud.update, dt, m, me, input.wheel)
 	input.dx, input.dy = 0, 0

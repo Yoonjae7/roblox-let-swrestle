@@ -129,6 +129,7 @@ function model(name, file, { cutPicture } = {}) {
 const at = (...p) => path.join(root, 'assets', ...p), names = (dir, end) => (fs.existsSync(at(dir)) ? fs.readdirSync(at(dir)).filter((f) => f.endsWith(end)).map((f) => f.slice(0, -end.length)) : []);
 for (const f of names('fighters', '.glb')) console.log(model(f, at('fighters', `${f}.glb`)).text, '| picture', picture(`${f}-colour`, at('fighters', `${f}-colour.png`)), picture(`${f}-rough`, at('fighters', `${f}-rough.png`)));
 for (const g of names('guns', '.glb')) { const { text, box } = model(g, at('guns', `${g}.glb`), { cutPicture: at('guns/guns-colour.png') }); console.log(text, `| picture ${box.w}x${box.h}`, picture(`${g}-colour`, at('guns/guns-colour.png'), box), picture(`${g}-rough`, at('guns/guns-rough.png'), box)); }
+for (const m of names('firstPerson', '.glb')) { const { text, box } = model(m, at('firstPerson', `${m}.glb`), { cutPicture: at('firstPerson/hands-colour.png') }); console.log(text, `| picture ${box.w}x${box.h}`, picture(`${m}-colour`, at('firstPerson/hands-colour.png'), box), picture(`${m}-rough`, at('firstPerson/hands-rough.png'), box)); }
 for (const m of names('map', '.glb').filter((m) => m !== 'map')) console.log(model(`map-${m}`, at('map', `${m}.glb`)).text);
 for (const p of names('map', '.png')) console.log(`yard-${p}: picture`, picture(`yard-${p}`, at('map', `${p}.png`)));
 console.log(`${Math.round(total / 1024)} KB in all`);

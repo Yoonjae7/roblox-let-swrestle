@@ -146,7 +146,7 @@ function camera.update(dt: number, p, foe, pos, yaw: number, pitch: number, phas
 	camera.distance = 0
 	if want > 0.001 then
 		local dir = turned:VectorToWorldSpace(offset / want)
-		local hit = collision.rayWorld(eye, dir, arena.cameraBoxes or arena.boxes, want + 0.25)
+		local hit = collision.rayWorld(eye, dir, (arena.current :: any).cameraBoxes or arena.current.boxes, want + 0.25)
 		local free = if hit then math.max(0, hit.dist - 0.25) / want else 1
 		camera.pull = math.min(free, camera.pull + dt * 3) -- in at once when blocked, out slowly
 		camera.distance = want * camera.pull

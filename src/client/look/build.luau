@@ -59,7 +59,7 @@ function build.skin(name: string): SurfaceAppearance
 end
 
 -- One mesh out of the packed bytes. Returns its content, its middle, and where the next one starts.
-local function readMesh(about: any, e: any, bytes: buffer, from: number): (Content, Vector3, number)
+local function readMesh(about: any, e: any, bytes: buffer, from: number, STUDS: number): (Content, Vector3, number)
 	local mesh = AssetService:CreateEditableMesh()
 	local n, at = e.points, from
 	local function unpack16(size: number, where: any, make: (number, number, number) -> any, scale: number)
@@ -147,9 +147,11 @@ export type Node = { name: string, parent: string?, rest: CFrame, pieces: { Piec
 export type Model = { nodes: { Node }, bones: any }
 
 local cache: { [string]: Model } = {}
--- All parts of a model, once. `build.copy` makes the ones to put in the world.
-function build.open(name: string): Model
-	if cache[name] then return cache[name] end
+-- All parts of a model, once: clone them to put them in the world. size: 2 makes everything twice as big.
+function build.open(name: string, size: number?): Model
+	local key = `{name}{size or 1}`
+	if cache[key] then return cache[key] end
+	local STUDS = STUDS * (size or 1)
 	local about, bytes = open(name)
 	local from = 0
 	local model: Model = { nodes = {}, bones = about.bones }
@@ -158,7 +160,7 @@ function build.open(name: string): Model
 		local node: Node = { name = n.name, parent = n.parent, rest = CFrame.new(p[1] * STUDS, p[2] * STUDS, p[3] * STUDS, q[1], q[2], q[3], q[4]), pieces = {} }
 		for _, e in n.meshes do
 			local content, middle
-			content, middle, from = readMesh(about, e, bytes, from)
+			content, middle, from = readMesh(about, e, bytes, from, STUDS)
 			local part = AssetService:CreateMeshPartAsync(content, { CollisionFidelity = Enum.CollisionFidelity.Box })
 			part.Name = n.name
 			part.Anchored = true
@@ -183,7 +185,7 @@ function build.open(name: string): Model
 		end
 		table.insert(model.nodes, node)
 	end
-	cache[name] = model
+	cache[key] = model
 	return model
 end
 
