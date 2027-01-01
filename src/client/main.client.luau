@@ -125,6 +125,9 @@ local function goHome(text: string?)
 	input.active = false
 	hud.finish()
 	result.hide()
+	talkView.update(9, nil, me, {}) -- nothing of the fight stays on the screen, whenever one leaves
+	slots.update(false, nil)
+	scope.update(0, {}, 1)
 	hud.wait("LOADING")
 	map.show(world, about.map, about.AT)
 	if mine ~= turn then return end

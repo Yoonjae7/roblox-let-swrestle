@@ -26,15 +26,20 @@ Why not Roblox's own server authority: it wants the whole state of the match in 
 - **Online delay.** Each player sees the other a moment late. Punches, parries and sprawls need wider timing than against a computer opponent.
 - **Strong swearing** is only allowed in 18+ games there, so the talk lines need clean versions.
 
-## Next (stopped here on 2027-01-01, in the middle of "add it all")
-Everything is written and joined in `src/client/main.client.luau` and `src/server/main.server.luau`, but the new version has **never run in Roblox**. `LetsWrestle.rbxlx` is still the old one (yard and pistol).
+## Next
+On 2027-01-02 the new version ran in Studio: four guns, three maps, menu, talk, no errors, 60 fps in the lobby and
+in a street fight. New: the lobby (`src/shared/lobby.luau`, `src/server/lobby.luau`, `src/client/lobbyView.luau`), the
+street once more, 4000 studs away from the fights, for walking around as your own Roblox avatar. Fighters wear the
+avatar's hair, hats and skin colour (`src/client/look/avatar.luau`).
 
-1. The guns helper was stopped before its last check of the pictures, and nobody has read its files yet (`look/firstPerson`, `items`, `scope`, `worldGun`, `fighters`, `effects`, `shared/carry`). Read them, look at all four guns (`tools/firstPersonLook.mjs`), then run all tests.
-2. `node tools/place.mjs`, open it in a second Studio, and test everything: menu, all three places, all guns, talk, winner screen, 60 fps. Check the fence, crowd and tree edges (`map.MASKS`), the light in the lift and the street, and the hand colour (a little too orange).
-3. Sounds: the user shares `assets/sounds/sheets` in Studio (Assistant settings, MCP Permissions, Local file access). Upload the three files while the published place is open, then `node tools/soundIds.mjs guns=<id> body=<id> world=<id>`. `sound.report()` must say loaded and right.
-4. Picture memory: the yard needs 19.4 MB (`tools/memory.mjs`), and Roblox doesn't say the limit. Try `build.SOLID = true`, or upload the pictures as images.
-5. The user publishes the new file over the private game "Let's Wrestle" (place 111323375921837, universe 10798526236), turns on "Allow Mesh / Image APIs", tests it there, and only then releases it to everyone.
-6. Later: phones, and wider timing for parries and sprawls if they feel unfair with delay.
+1. Sounds: the user opens the published game in Studio and shares `assets/sounds/sheets` (Assistant settings, MCP
+   Permissions, Local file access). Upload the three files, then `node tools/soundIds.mjs guns=<id> body=<id> world=<id>`.
+2. `node tools/place.mjs build/new.rbxlx`, and the user publishes it over the live game "Let's Wrestle"
+   (place 111323375921837, universe 10798526236).
+3. Not tried yet: two real players (asking for a fight, online play), the picture memory of the published game (the
+   yard needs 19.4 MB, see `tools/memory.mjs`; if something stays grey try `build.SOLID = true`), the winner screen,
+   taking guns from the table.
+4. Later: phones, and wider timing for parries and sprawls if they feel unfair with delay.
 
 ## Only the user can do
 Sign in to Roblox Studio, the age check, turning on "Allow Mesh / Image APIs" (Experience Settings, Security; without it a published game shows no models), and pressing Publish.

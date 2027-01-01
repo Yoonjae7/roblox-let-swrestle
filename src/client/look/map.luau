@@ -225,7 +225,19 @@ end
 
 local wanted: string, parentWanted: Instance, atWanted: Vector3 = "", Workspace, Vector3.zero
 
+-- Roblox leaves lamps that were moved far away dark until something about them changes, so for some seconds they
+-- get a little brighter and back again, too little to see.
+local nudges, nudgeIn = 0, 0
+local function nudge(dt: number)
+	nudgeIn -= dt
+	if nudges == 0 or nudgeIn > 0 or not folder then return end
+	nudges, nudgeIn = nudges - 1, 0.4
+	local k = if nudges % 2 == 1 then 1.02 else 1 / 1.02
+	for _, d in folder:GetDescendants() do if d:IsA("Light") then d.Brightness *= k end end
+end
+
 local function move(to: Vector3)
+	nudges, nudgeIn = 14, 0
 	if folder then
 		for _, p in folder:GetDescendants() do if p:IsA("BasePart") then p.CFrame += to - moved end end
 	end
@@ -359,6 +371,7 @@ local clock, flicker = 0, 0
 function map.update(dt: number, _m: any?)
 	if not LOOK or busy then return end
 	clock += dt
+	nudge(dt)
 	if map.ride then moveLift(dt) end
 	if not LOOK.cheer then return end
 	map.excitement *= math.exp(-dt / LOOK.cheer.fade / 2)
