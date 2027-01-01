@@ -860,6 +860,17 @@ function hud.update(dt: number, m, side_: string, wheel)
 	put(ui.cut, "BackgroundTransparency", if playing then 1 - math.ceil(math.clamp(dark, 0, 1) * 4) / 4 else 1)
 end
 
+-- The match is left: nothing of it stays on the screen.
+function hud.finish()
+	begun = false
+	show(game_, false)
+end
+
+-- Out of the way, while something else has the screen.
+function hud.quiet(on: boolean)
+	if begun and not waiting then show(game_, not on) end
+end
+
 -- A message on a dark screen, over everything. "\n" starts a new line; nil takes it away.
 function hud.wait(text: string?)
 	waiting = text

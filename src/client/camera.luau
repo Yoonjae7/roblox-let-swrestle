@@ -26,6 +26,7 @@ local function turn(a: number): number
 end
 
 local camera = {
+	talking = false, -- hands down, but already the picture of a fist fight
 	distance = 0, -- from the eye, in metres: used to hide your own body up close
 	zoom = 1, -- how far the sights zoom in right now
 	turnBy = 0, -- how much the view turned by itself this frame to keep facing them
@@ -66,7 +67,7 @@ end
 
 -- Hands up and close to someone: they stay in front of you while you circle. The mouse still wins.
 local function boxing(dt: number, p, foe, pos, yaw: number)
-	local busy = not foe or foe.down or p.grapple or p.down or p.rising > 0 or not (p.fists.up > 0)
+	local busy = not foe or foe.down or p.grapple or p.down or p.rising > 0 or not (p.fists.up > 0 or camera.talking)
 	camera.duel += ((if busy then 0 else 1) - camera.duel) * ease(5, dt)
 	camera.turnBy = 0
 	if busy then camera.bearing = nil return end
@@ -110,7 +111,7 @@ function camera.update(dt: number, p, foe, pos, yaw: number, pitch: number, phas
 	local mineAct = if g and g.a == p then act else nil
 	local hold = if not mineAct then 0 elseif mineAct.kind == "snap" then 1.15 elseif mineAct.kind == "hold" then 0.25 + (mineAct.strain or 0) * 0.6 else 0
 	camera.grip += (hold - camera.grip) * ease(5, dt)
-	camera.side += ((if p.fists.up > 0 and not g then 1 else 0) - camera.side) * ease(6, dt)
+	camera.side += ((if (p.fists.up > 0 or camera.talking) and not g then 1 else 0) - camera.side) * ease(6, dt)
 	boxing(dt, p, foe, pos, yaw)
 	camera.shake *= math.exp(-9 * dt)
 	camera.punch *= math.exp(-11 * dt)

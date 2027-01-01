@@ -1,0 +1,52 @@
+-- Every key in the game, in plain words, for the menu and the pause screen. A file of its own, so the
+-- test can read along. Keys are named as on the keyboard; "click" and "hold" draw the mouse's two buttons.
+return {
+	{ title = "Moving", list = {
+		{ keys = { "W", "A", "S", "D" }, does = "Move" },
+		{ keys = { "Mouse" }, does = "Look around" },
+		{ keys = { "Shift" }, does = "Sprint" },
+		{ keys = { "Space" }, does = "Jump" },
+		{ keys = { "C" }, does = "Crouch. At a sprint: slide" },
+		{ keys = { "M" }, does = "Menu, and back to the fight" },
+	} },
+	{ title = "Guns", list = {
+		{ keys = { "click" }, does = "Shoot" },
+		{ keys = { "hold" }, does = "Hold to aim" },
+		{ keys = { "R" }, does = "Reload" },
+		{ keys = { "1", "2" }, does = "Change gun" },
+		{ keys = { "3" }, does = "Put your gun away, or draw it" },
+		{ keys = { "E" }, does = "Pick up a gun or bullets" },
+		{ keys = { "B" }, does = "Pistol: single shots or auto" },
+		{ keys = { "N" }, does = "Look over your gun" },
+		{ keys = { "Tab" }, does = "Hold to see your guns and bullets" },
+	} },
+	{ title = "Fists", list = {
+		{ keys = { "click" }, does = "Punch. Click in rhythm, hold for a heavy one" },
+		{ keys = { "A", "D", "S", "W" }, does = "With a punch: hooks, uppercut, overhand" },
+		{ keys = { "Q" }, does = "Kick. Hold for the head. With W: push them back" },
+		{ keys = { "R" }, does = "Hold: the strike wheel. Pick with the mouse, let go to throw it" },
+		{ keys = { "Mouse" }, does = "Look down: punch the body, kick the legs" },
+		{ keys = { "F" }, does = "Hold to block. Just in time: parry" },
+		{ keys = { "A", "D", "S", "C" }, does = "Tap while you block: slip, lean back, duck" },
+	} },
+	{ title = "Wrestling", list = {
+		{ keys = { "X" }, does = "Tackle. Or jump on someone knocked down" },
+		{ keys = { "Shift", "X" }, does = "Flying tackle, at a sprint" },
+		{ keys = { "F" }, does = "Someone dives at you: sprawl. Then X: throw them" },
+		{ keys = { "hold", "F" }, does = "Someone dives at you: catch the neck" },
+		{ keys = { "hold" }, does = "Hold: clinch. Click hits, Q knees, X takes them down" },
+		{ keys = { "Mouse", "F" }, does = "In the clinch: pick a throw, then F throws" },
+		{ keys = { "F" }, does = "They load up a throw: block it" },
+		{ keys = { "A", "D" }, does = "They have your neck: break out" },
+	} },
+	{ title = "Ground", list = {
+		{ keys = { "X" }, does = "Go higher: past the legs, knee on belly, mount, back" },
+		{ keys = { "click" }, does = "Strike" },
+		{ keys = { "hold" }, does = "Hold to lock in an arm or a choke" },
+		{ keys = { "A", "D" }, does = "On top: follow the way they go. On your back: shrimp out" },
+		{ keys = { "F" }, does = "On your back: cover up. Just before a punch: catch the arm" },
+		{ keys = { "X" }, does = "On your back, when you made room: roll them over" },
+		{ keys = { "C" }, does = "From knee on belly: back down to side control" },
+		{ keys = { "Space" }, does = "Let go and stand up" },
+	} },
+}

@@ -11,7 +11,9 @@ local K = Enum.KeyCode
 
 local input = {
 	active = false,
+	free = false, -- the mouse is needed for clicking, but the keys still count
 	yaw = 0, pitch = 0, dx = 0, dy = 0, -- where you look; how far the mouse went since last asked
+	sensitivity = 1, -- from the menu
 	zoom = 1, -- aiming slows the mouse to match what you see
 	wheel = { ready = false, open = false, kind = "throw", x = 0, y = 0, on = false, still = false, throw = Config.throws.first, strike = Config.specials.first },
 }
@@ -79,17 +81,25 @@ end
 
 -- Once a frame: the mouse turns the view.
 function input.look(): ()
-	UserInputService.MouseBehavior = if input.active then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
-	UserInputService.MouseIconEnabled = not input.active
-	if not input.active then return end
+	local locked = input.active and not input.free
+	UserInputService.MouseBehavior = if locked then Enum.MouseBehavior.LockCenter else Enum.MouseBehavior.Default
+	UserInputService.MouseIconEnabled = not locked
+	if not locked then return end
 	local d = UserInputService:GetMouseDelta()
 	if input.wheel.still then return point(d.X, d.Y) end
-	local s = Config.camera.mouseSensitivity / input.zoom
+	local s = Config.camera.mouseSensitivity * input.sensitivity / input.zoom
 	input.yaw -= d.X * s
 	input.pitch = math.clamp(input.pitch - d.Y * s, -MAX_PITCH, MAX_PITCH)
 	input.dx += d.X
 	input.dy += d.Y
 end
+
+-- As if this key went down: a line of trash talk clicked with the mouse.
+function input.choose(n: number) pick = n end
+function input.skip() taps.jump = true end
+
+-- Tab shows what you carry.
+function input.slots(): boolean return held(K.Tab) == 1 end
 
 function input.command()
 	local cmd = measure.emptyCommand() :: any
